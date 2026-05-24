@@ -7,6 +7,10 @@
 #include "quad.h"
 #include "symtable.h"
 
+#define EXPAND_SIZE_INSTR 1024
+#define CURR_SIZE_INSTR (totalInstructions * sizeof(instruction))
+#define NEW_SIZE_INSTR (EXPAND_SIZE_INSTR*sizeof(instruction)+CURR_SIZE_INSTR)
+
 enum vmarg_t {
     label_a     = 0,
     global_a    = 1,
@@ -40,6 +44,7 @@ enum vmopcode {
     jge_v,
     jlt_v,
     jgt_v,
+    jump_v,
     call_v,
     pusharg_v,  
     funcenter_v,
@@ -77,5 +82,9 @@ unsigned consts_newstring(char* s);
 unsigned consts_newnumber(double n);
 unsigned libfuncs_newused(char *s);
 unsigned userfuncs_newfunc(symbol_table_entry *e);
+
+void emit_instruction(instruction* t);
+void expand_instruction(void);
+unsigned nextinstructionlabel(void);
 
 #endif

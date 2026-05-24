@@ -13,6 +13,11 @@ userfunc* userFuncs = NULL;
 unsigned totalUserFuncs = 0;
 unsigned userCapacity = 0;
 
+instruction *t_instructions = (instruction *) 0;
+unsigned totalInstructions = 0;
+unsigned currInstruction = 0;
+extern int yylineno;
+
 void make_operand(expr *e, vmarg * arg) {
     switch (e->type) {
         case var_e:
@@ -27,6 +32,7 @@ void make_operand(expr *e, vmarg * arg) {
                 case formalarg: arg->type = formal_a; break;
                 default: assert(0);
             }
+            break;
         }
         case constbool_e: {
             arg->val = e->boolConst;
@@ -71,7 +77,7 @@ unsigned consts_newstring(char* s) {
         stringConsts = temp;
         stringCapacity = newCapacity;
     }
-    for (int i = 0; i < totalStringConsts; i++) {
+    for (unsigned i = 0; i < totalStringConsts; i++) {
         if (strcmp(s, stringConsts[i]) == 0) {
             return i;
         }
@@ -93,7 +99,7 @@ unsigned consts_newnumber(double n) {
         numConsts = temp;
         numCapacity = newCapacity;
     }
-    for (int i = 0; i < totalNumConsts; i++) {
+    for (unsigned i = 0; i < totalNumConsts; i++) {
         if (n == numConsts[i]) {
             return i;
         }
@@ -115,7 +121,7 @@ unsigned libfuncs_newused(char *s) {
         namedLibfuncs = temp;
         libCapacity = newCapacity;
     }
-    for(int i = 0; i < totalNamedLibfuncs; i++){
+    for(unsigned i = 0; i < totalNamedLibfuncs; i++){
         if(strcmp(s, namedLibfuncs[i]) == 0){
             return i;
         }
@@ -137,6 +143,46 @@ unsigned userfuncs_newfunc(symbol_table_entry *e) {
         userFuncs = temp;
         userCapacity = newCapacity;
     }
-    //to be fixed
-    return 0;
+    for (unsigned i = 0; i < totalUserFuncs; i++) {
+        if (e->iaddress == userFuncs[i].address && e->totalLocals == userFuncs[i].localSize && (strcmp(e->name, userFuncs[i].id) ==0 )) {
+            return i;
+        }
+    }
+    userFuncs[totalUserFuncs].address = e->iaddress;  // iaddress anti gia taddress logw 1-1 sxesis icode-tcode stin ylopoihsh mas
+    userFuncs[totalUserFuncs].localSize = e->totalLocals;   //maybe wrong...
+    userFuncs[totalUserFuncs].id = strdup(e->name);
+    return totalUserFuncs++;
+}
+
+/*-----------------------------------------------------------------------*/
+
+void emit_instruction(instruction* t){
+    if (currInstruction == totalInstructions) {
+        expand_instruction();
+    }
+    instruction *i = t_instructions + currInstruction++;
+    i->opcode = t->opcode;
+    i->arg1 = t->arg1;
+    i->arg2 = t->arg2;
+    i->result = t->result;
+    i->srcLine = t->srcLine;
+}
+
+void expand_instruction(void){
+    assert(totalInstructions == currInstruction);
+    instruction *i = (instruction *) malloc(NEW_SIZE_INSTR);
+    if (!i) {
+        fprintf(stderr, "instruction expand malloc failed\n");
+        exit(1);
+    }
+    if (t_instructions) {
+        memcpy(i, t_instructions, CURR_SIZE_INSTR);
+        free(t_instructions);
+    }
+    t_instructions = i;
+    totalInstructions += EXPAND_SIZE_INSTR;
+}
+
+unsigned nextinstructionlabel(void) {
+    return currInstruction;
 }
