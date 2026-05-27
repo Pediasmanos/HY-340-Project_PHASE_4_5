@@ -1,5 +1,7 @@
 #include "vm.h"
 
+unsigned programvarCount = 0;
+
 double* numConsts = NULL;
 unsigned totalNumConsts = 0;
 char** stringConsts = NULL;
@@ -12,6 +14,186 @@ unsigned totalUserFuncs = 0;
 instruction *code = (instruction *) 0;
 unsigned totalInstructions = 0;
 
+avm_memcell *stack = NULL;
+unsigned stack_size = 4096;
+
+//unsigned globalmem = 1;
+unsigned top = 0;
+unsigned topsp = 0;
+avm_memcell retval;
+avm_memcell ax;
+avm_memcell bx;
+unsigned pc = 0;
+
+unsigned char executionFinished = 0;
+
+static void avm_initstack(void){
+    stack = malloc(stack_size * sizeof(avm_memcell));
+    if (stack == NULL) exit(1);
+    for(unsigned i = 0; i < stack_size; i ++){
+        AVM_WIPEOUT(stack[i]);
+        stack[i].type = undef_m;
+    }
+    if (programvarCount != 0) {
+        top = programvarCount;
+        topsp = programvarCount;
+    }
+}
+
+void resize_stack() {
+    unsigned new_size = stack_size * 2;
+    avm_memcell *temp = realloc(stack, new_size * sizeof(avm_memcell));
+    if (temp == NULL) exit(1);
+    stack_size = new_size;
+    stack = temp;
+}
+
+
+avm_memcell *avm_translate_operand(vmarg * arg, avm_memcell * reg){            //   POTE KALESMA ME LABEL
+    switch (arg->type){
+    
+        case global_a:
+            assert(programvarCount != 0 && arg->val < programvarCount);
+            return &stack[0 + arg->val];
+        case local_a:
+            return &stack[topsp + arg->val];  // me to kainourgio, meta apo eisagwgi args, localsize, return address, top, topsp
+        case formal_a:
+            return &stack[topsp - 5 - arg->val];    // me to kainourgio topsp kai prepei topsp - 5 - arg->val >= topsp -5 - n + 1
+        case retval_a:
+            return &retval;
+        case number_a:
+            reg->type = number_m;
+            reg->data.numVal = numConsts[arg->val];
+            return reg;
+        case string_a:
+            reg->type = string_m;
+            reg->data.strVal = stringConsts[arg->val];
+            return reg;
+        case bool_a:
+            reg->type = bool_m;
+            reg->data.boolVal = arg->val;
+            return reg;
+        case nil_a:
+            reg->type = nil_m;
+            return reg;
+        case userfunc_a:
+            reg->type = userfunc_m;
+            reg->data.funcVal = arg->val;
+            return reg;
+        case libfunc_a:
+            reg->type = libfunc_m;
+            reg->data.libfuncVal = namedLibfuncs[arg->val];
+            return reg;
+        default:
+            assert(0);
+    }
+}
+
+
+typedef void (*execute_func_t)(instruction*);
+
+execute_func_t executeFuncs[] = {
+    /*execute_assign,
+    execute_add, 
+    execute_sub, 
+    execute_mul, 
+    execute_div, 
+    execute_mod,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    execute_jeq,
+    execute_jne,
+    execute_jle,
+    execute_jge,
+    execute_jlt,
+    execute_jgt,
+    execute_jump,
+    execute_call,    
+    execute_pusharg, 
+    execute_funcenter,
+    execute_funcexit,
+    execute_newtable,
+    execute_tablegetelem,
+    execute_tablesetelem,
+    execute_nop*/
+};
+
+void execute_cycle(void){
+    if (executionFinished) {
+        return;
+    } 
+    if (pc == totalInstructions) {
+        executionFinished = 1;
+        return;
+    }
+    assert(pc < totalInstructions);
+    instruction* instr = code + pc;
+    assert((instr->opcode >=0 && instr->opcode <=5) || (instr->opcode>= 10 && instr->opcode <= 24));
+    unsigned oldPC = pc;
+    (*executeFuncs[instr->opcode])(instr);
+    if(pc == oldPC){
+        ++pc;
+    }
+}
+
+typedef double (*arithmetic_func_t)(double x, double y);
+arithmetic_func_t arithmeticFuncs[] = {
+    add_impl,
+    sub_impl,
+    mul_impl,
+    div_impl,
+    mod_impl
+};
+
+double add_impl(double x, double y) {
+    return x + y;
+}
+
+double sub_impl(double x, double y) {
+    return x - y;
+}
+
+double mul_impl(double x, double y) {
+    return x * y;
+}
+
+double div_impl(double x, double y) {
+    if (y == 0) {
+        fprintf(stderr, "AVM runtime-error: division by zero\n");
+        exit(1);
+    }
+    return x / y;
+}
+
+double mod_impl(double x, double y) {
+    if (y == 0) {
+        fprintf(stderr, "AVM runtime-error: division by zero\n");
+        exit(1);
+    }
+    return ((int) x) % ((int) y);
+}
+
+/*
+void execute_arithmetic(instruction * instr){
+    avm_memcell * lv = avm_translate_operand(&instr->result, (avm_memcell *) 0);
+    avm_memcell * rv1 = avm_translate_operand(&instr->arg1, &ax);
+    avm_memcell * rv2 = avm_translate_operand(&instr->arg2, &bx);
+    assert(lv && (&stack[0] <= lv && &stack[top] > lv || lv == &retval));
+    assert(rv1 && rv2);
+    if (rv1->type != number_m || rv2->type != number_m) {
+        fprintf(stderr, "AVM runtime error: not a number operand\n");
+        executionFinished = 1;
+        return;
+    }
+    arithmetic_func_t op = arithmeticFuncs[instr->opcode - add_v];
+    avm_memcellclear(lv);
+    lv->type = number_m;
+    lv->data.numVal = (*op)(rv1->data.numVal, rv2->data.numVal);
+}*/
+
+/*-------------------------- Extra Helpers -----------------------------*/
 void read_binary_file(char *exeName) {
     FILE *f = fopen(exeName, "rb");
     if (f == NULL) {
@@ -26,6 +208,8 @@ void read_binary_file(char *exeName) {
         fclose(f);
         return;
     }
+    //program var count
+    fread(&programvarCount, sizeof(unsigned), 1, f); 
     //string constants
     fread(&totalStringConsts, sizeof(unsigned), 1, f);
     if (totalStringConsts != 0) {
@@ -227,5 +411,6 @@ int main(int argc, char **argv) {
     char *exeName = argv[1];
     read_binary_file(exeName);
     print_constants(stdout);
+    avm_initstack();
     return 0;
 }

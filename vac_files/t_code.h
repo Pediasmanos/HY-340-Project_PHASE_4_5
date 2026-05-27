@@ -6,6 +6,7 @@
 #include <assert.h>
 #include "quad.h"
 #include "symtable.h"
+#include "scopespace.h"
 
 #define EXPAND_SIZE_INSTR 1024
 #define CURR_SIZE_INSTR (totalInstructions * sizeof(instruction))

@@ -1,11 +1,20 @@
-function (x,y) {
+/*function (x,y) {
     
     t = ["indefix", 8, true];
     t[1]++;
-}
-
+}*/
+/*
 function g(a) {
     local s = "keke";
     print(s);
     return a;
+}*/
+
+abc;
+
+function ok(){
+    x = 5;
+    abc = x;
 }
+
+ok();

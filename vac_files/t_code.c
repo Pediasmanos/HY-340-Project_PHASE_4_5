@@ -535,6 +535,10 @@ void write_binary_file(void){
     //magic number
     unsigned magic_number = 0x14470C35;
     fwrite(&magic_number, sizeof(unsigned), 1, f);
+    //program var count
+    assert(currscopespace() == 0);
+    unsigned counter = currscopeoffset();
+    fwrite(&counter, sizeof(unsigned), 1, f);
     //strings array
     fwrite(&totalStringConsts, sizeof(unsigned), 1, f);
     for (unsigned i = 0; i < totalStringConsts; i++){
