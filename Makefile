@@ -3,15 +3,15 @@ CFLAGS  = -Wall -Wextra -g
 
 all: parser
 
-al.c: lexer.l alpha_token.h
-	flex --outfile=al.c lexer.l
+vac_files/al.c: vac_files/lexer.l vac_files/alpha_token.h
+	flex --outfile=vac_files/al.c vac_files/lexer.l
 
-parser.c: parser.y alpha_token.h symtable.h 
-	bison --yacc --defines --output=parser.c parser.y
+vac_files/parser.c: vac_files/parser.y vac_files/alpha_token.h vac_files/symtable.h 
+	bison --yacc --defines --output=vac_files/parser.c vac_files/parser.y
 
-parser: al.c parser.c symtable.c quad.c scopespace.c t_code.c alpha_token.h symtable.h quad.h scopespace.h t_code.h
-	$(CC) $(CFLAGS) al.c parser.c symtable.c quad.c scopespace.c t_code.c -o vac
+parser: vac_files/al.c vac_files/parser.c vac_files/symtable.c vac_files/quad.c vac_files/scopespace.c vac_files/t_code.c vac_files/alpha_token.h vac_files/symtable.h vac_files/quad.h vac_files/scopespace.h vac_files/t_code.h
+	$(CC) $(CFLAGS) vac_files/al.c vac_files/parser.c vac_files/symtable.c vac_files/quad.c vac_files/scopespace.c vac_files/t_code.c -o vac
 
 clean:
-	rm -f al.c parser.c parser.h vac quads.txt a.abc
+	rm -f vac_files/al.c vac_files/parser.c vac_files/parser.h vac quads.txt a.abc
 
