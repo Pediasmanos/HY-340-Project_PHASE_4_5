@@ -520,3 +520,69 @@ void print_instructions(FILE* f){
 
     fprintf(f,"\n--------------------------------------------------------------------------------------\n");
 }
+
+
+
+/*----------------------------------------------- BINARY FILE SECTION ---------------------------------------------------*/
+
+
+void write_binary_file(void){
+    FILE *f = fopen("a.abc", "wb");
+    if (f == NULL) {
+        fprintf(stderr, "Error: binary file fopen failed\n");
+        return;
+    }
+    //magic number
+    unsigned magic_number = 0x14470C35;
+    fwrite(&magic_number, sizeof(unsigned), 1, f);
+    //strings array
+    fwrite(&totalStringConsts, sizeof(unsigned), 1, f);
+    for (unsigned i = 0; i < totalStringConsts; i++){
+        unsigned len = strlen(stringConsts[i]) + 1;
+        fwrite(&len, sizeof(unsigned), 1, f);
+        fwrite(stringConsts[i], sizeof(char), len, f);
+    }
+    //number array
+    fwrite(&totalNumConsts, sizeof(unsigned), 1, f);
+    for(unsigned i = 0; i < totalNumConsts; i++){
+        fwrite(&numConsts[i], sizeof(double), 1, f);
+    }
+    //user funcs
+    fwrite(&totalUserFuncs, sizeof(unsigned), 1, f);
+    for (unsigned i = 0; i < totalUserFuncs; i++) {
+        fwrite(&userFuncs[i].address, sizeof(unsigned), 1, f);
+        fwrite(&userFuncs[i].localSize, sizeof(unsigned), 1, f);
+        unsigned len = strlen(userFuncs[i].id) + 1;
+        fwrite(&len, sizeof(unsigned), 1, f);
+        fwrite(userFuncs[i].id, sizeof(char), len, f);
+    }
+    //lib functions
+    fwrite(&totalNamedLibfuncs, sizeof(unsigned), 1, f);
+    for(unsigned i = 0; i < totalNamedLibfuncs; i++){
+        unsigned len = strlen(namedLibfuncs[i]) + 1;
+        fwrite(&len, sizeof(unsigned), 1, f);
+        fwrite(namedLibfuncs[i], sizeof(char), len, f);
+    }
+    //instructions
+    fwrite(&currInstruction, sizeof(unsigned), 1, f);
+    for(unsigned i = 0; i< currInstruction; i++){
+
+        unsigned char opcode = t_instructions[i].opcode;
+        fwrite(&opcode, sizeof(unsigned char), 1, f);
+
+        unsigned char type = t_instructions[i].result.type;
+        fwrite(&type, sizeof(unsigned char), 1, f);
+        fwrite(&t_instructions[i].result.val, sizeof(unsigned), 1, f);
+
+        type = t_instructions[i].arg1.type;
+        fwrite(&type, sizeof(unsigned char), 1, f);
+        fwrite(&t_instructions[i].arg1.val, sizeof(unsigned), 1, f);
+
+        type = t_instructions[i].arg2.type;
+        fwrite(&type, sizeof(unsigned char), 1, f);
+        fwrite(&t_instructions[i].arg2.val, sizeof(unsigned), 1, f);
+        
+    }
+    
+    fclose(f);
+}

@@ -1163,6 +1163,7 @@ int main(int argc, char **argv){
     fclose(f);
     generate_tcode();
     print_instructions(yyout);
+    write_binary_file();
     free_list();
     free(reversed_elist);
     free(reversed_elist_tail);

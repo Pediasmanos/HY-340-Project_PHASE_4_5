@@ -124,5 +124,6 @@ void generate_FUNCEND (quad*);
 const char* vmopcode_to_string(vmopcode op);
 
 void print_instructions(FILE* f);
+void write_binary_file(void);
 
 #endif
