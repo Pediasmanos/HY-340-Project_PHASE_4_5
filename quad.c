@@ -161,6 +161,9 @@ symbol_table_entry *newtemp(void) {
     symbol_table_entry* symbol = list_lookup(name, scope_level);
     if (!symbol) {
         symbol = symtable_insert(name, LOCALVAR, yylineno, scope_level);  // ola ta temp local vars
+        symbol->space = currscopespace();
+        symbol->offset = currscopeoffset();
+        inccurrscopeoffset();
     }
     free(name);
     return symbol;

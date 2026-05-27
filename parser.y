@@ -11,6 +11,7 @@
     #include <string.h>
     #include "alpha_token.h"
     #include "quad.h"
+    #include "t_code.h"
     
     
     struct call {
@@ -418,7 +419,9 @@ term:
         if(isArithExpr($2)){
             $$ = newexpr(arithexpr_e);
             $$->sym = istempexpr($2) ? $2->sym : newtemp();   
-            emit(Q_UMINUS, $2, NULL, $$, 0, yylineno);
+            //emit(Q_UMINUS, $2, NULL, $$, 0, yylineno);
+            expr *tmp = newexpr_constnum(-1);
+            emit(Q_MUL, $2, tmp, $$ , 0, yylineno);
         }else{
             yyerror("arithmetic operator (unary -) applied to non-arithmetic expression");
         }
@@ -846,9 +849,9 @@ funcprefix:
         }
         sprintf(name, "$%d", anonymous_func_count);
         $$ = symtable_insert(name, USERFUNC, yylineno, scope_level);
-        $$->iaddress = nextquadlabel();
         emit(Q_JUMP, NULL, NULL, NULL, 0, yylineno);
         $$->funcendLabel = nextquadlabel() - 1;
+        $$->iaddress = nextquadlabel();
         emit(Q_FUNCSTART, NULL, NULL , lvalue_expr($$), 0, yylineno);
         push_stack(currscopeoffset());
         enterscopespace();
@@ -871,9 +874,9 @@ funcprefix:
                     yyerror("var redefined as function");
                 }else{
                     $$ = symtable_insert($2, USERFUNC, yylineno, scope_level);
-                    $$->iaddress = nextquadlabel();
                     emit(Q_JUMP, NULL, NULL, NULL, 0, yylineno);
                     $$->funcendLabel = nextquadlabel() - 1;
+                    $$->iaddress = nextquadlabel();
                     emit(Q_FUNCSTART, NULL, NULL , lvalue_expr($$), 0, yylineno);
                     push_stack(currscopeoffset());
                     enterscopespace();
@@ -932,7 +935,10 @@ idlist_secondary:
             if(entry != NULL && entry->type == LIBRARYFUNC){
                 yyerror("Formal argument shadows a library function");
             }else{
-                symtable_insert($1, FORMALARG, yylineno, scope_level);
+                symbol_table_entry *e = symtable_insert($1, FORMALARG, yylineno, scope_level);
+                e->space = currscopespace();
+                e->offset = currscopeoffset();
+                inccurrscopeoffset();
             }
         }
         free($1);
@@ -947,7 +953,10 @@ idlist_secondary:
             if(entry != NULL && entry->type == LIBRARYFUNC){
                 yyerror("Formal argument shadows a library function");
             }else{
-                symtable_insert($3, FORMALARG, yylineno, scope_level);
+                symbol_table_entry *e = symtable_insert($3, FORMALARG, yylineno, scope_level);
+                e->space = currscopespace();
+                e->offset = currscopeoffset();
+                inccurrscopeoffset();
             }
         }
         free($3);
@@ -1152,6 +1161,8 @@ int main(int argc, char **argv){
     }
     print_quads(f);
     fclose(f);
+    generate_tcode();
+    print_instructions(yyout);
     free_list();
     free(reversed_elist);
     free(reversed_elist_tail);

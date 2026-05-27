@@ -78,6 +78,11 @@ struct userfunc {
 };
 typedef struct userfunc userfunc;
 
+void make_operand(expr *e, vmarg * arg);
+void make_numberoperand(vmarg* arg, double val);
+void make_booloperand(vmarg* arg, unsigned val);
+void make_retvaloperand(vmarg* arg);
+
 unsigned consts_newstring(char* s);
 unsigned consts_newnumber(double n);
 unsigned libfuncs_newused(char *s);
@@ -86,5 +91,38 @@ unsigned userfuncs_newfunc(symbol_table_entry *e);
 void emit_instruction(instruction* t);
 void expand_instruction(void);
 unsigned nextinstructionlabel(void);
+
+
+void generate_tcode(void);
+void generate (vmopcode op, quad * quad);
+void generate_relational(vmopcode op, quad* q);
+
+void generate_ADD (quad*);
+void generate_SUB (quad*);
+void generate_MUL (quad*);
+void generate_DIV (quad*);
+void generate_MOD (quad*);
+void generate_NEWTABLE (quad*);
+void generate_TABLEGETELEM (quad*);
+void generate_TABLESETELEM (quad*);
+void generate_ASSIGN (quad*);
+void generate_NOP (quad*);
+void generate_JUMP (quad*);
+void generate_IF_EQ (quad*);
+void generate_IF_NOTEQ (quad*);
+void generate_IF_GREATER (quad*);
+void generate_IF_GREATEREQ (quad*);
+void generate_LESS (quad*);
+void generate_LESSEQ (quad*);
+void generate_PARAM (quad*);
+void generate_CALL (quad*);
+void generate_GETRETVAL (quad*);
+void generate_FUNCSTART (quad*);
+void generate_RETURN (quad*);
+void generate_FUNCEND (quad*);
+
+const char* vmopcode_to_string(vmopcode op);
+
+void print_instructions(FILE* f);
 
 #endif

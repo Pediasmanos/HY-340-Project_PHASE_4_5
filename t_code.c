@@ -18,12 +18,56 @@ unsigned totalInstructions = 0;
 unsigned currInstruction = 0;
 extern int yylineno;
 
+extern unsigned currQuad;
+extern quad *quads;
+
+typedef void (*generator_func_t)(quad*);
+
+generator_func_t generators[] = {
+    generate_ASSIGN,
+    generate_ADD, 
+    generate_SUB, 
+    generate_MUL, 
+    generate_DIV, 
+    generate_MOD,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    generate_IF_EQ,
+    generate_IF_NOTEQ,
+    generate_LESSEQ,
+    generate_IF_GREATEREQ,
+    generate_LESS,
+    generate_IF_GREATER,
+    generate_JUMP,
+    generate_CALL,
+    generate_PARAM,
+    generate_RETURN,
+    generate_GETRETVAL,
+    generate_FUNCSTART,
+    generate_FUNCEND,
+    generate_NEWTABLE,
+    generate_TABLEGETELEM,
+    generate_TABLESETELEM,
+    generate_NOP,
+};
+
 void make_operand(expr *e, vmarg * arg) {
+    if (arg == NULL) {
+        return;
+    }
+    if (e == NULL) {
+        arg->type = 0;
+        arg->val = 0;
+        return;
+    }
     switch (e->type) {
         case var_e:
         case tableitem_e:
         case arithexpr_e:
         case boolexpr_e:
+        case assignexpr_e:
         case newtable_e: {
             arg->val = e->sym->offset;
             switch (e->sym->space) {
@@ -62,6 +106,21 @@ void make_operand(expr *e, vmarg * arg) {
         }
        default: assert(0);
     }    
+}
+
+void make_numberoperand(vmarg *arg, double val) {
+    arg->val = consts_newnumber(val);
+    arg->type = number_a;
+}
+
+void make_booloperand(vmarg * arg, unsigned val) {
+    arg->val = val;
+    arg->type = bool_a;
+}
+
+void make_retvaloperand(vmarg *arg) {
+    arg->type = retval_a;
+    arg->val = 0;                                                                          //  to be checked later..
 }
 
 unsigned consts_newstring(char* s) {
@@ -185,4 +244,279 @@ void expand_instruction(void){
 
 unsigned nextinstructionlabel(void) {
     return currInstruction;
+}
+
+/*-----------------------------------------------------------*/
+void generate_tcode(void){
+    for(unsigned i = 0; i < currQuad; ++i){
+        (*generators[quads[i].op])(quads + i);
+    }
+}
+
+void generate (vmopcode op, quad * quad) {
+    instruction *t = malloc(sizeof(instruction));
+    if (t == NULL) exit(1);
+    t->opcode = op;
+    make_operand(quad->arg1, &t->arg1);
+    make_operand(quad->arg2, &t->arg2);
+    make_operand(quad->result, &t->result);
+    //quad->taddress = nextinstructionlabel();     need to check later 
+    t->srcLine = quad->line;
+    emit_instruction(t);
+}
+
+void generate_relational(vmopcode op, quad *q) {
+    instruction *t = malloc(sizeof(instruction));
+    if (t == NULL) exit(1);
+    t->opcode = op;
+    make_operand(q->arg1, &t->arg1);
+    make_operand(q->arg2, &t->arg2);
+    t->result.type = label_a;
+    t->result.val = q->label;
+    t->srcLine = q->line;
+    emit_instruction(t);
+}
+
+void generate_ASSIGN (quad *q) {
+    generate(assign_v, q);
+}
+
+void generate_ADD (quad *q) {
+    generate(add_v, q);
+}
+
+void generate_SUB (quad *q) {
+    generate(sub_v, q);
+}
+
+void generate_MUL (quad *q) {
+    generate(mul_v, q);
+}
+
+void generate_DIV (quad *q) {
+    generate(div_v, q);
+}
+
+void generate_MOD (quad *q) {
+    generate(mod_v, q);
+}
+
+void generate_IF_EQ (quad *q) {
+    generate_relational(jeq_v, q);
+}
+
+void generate_IF_NOTEQ (quad *q) {
+    generate_relational(jne_v, q);
+}
+
+void generate_LESSEQ (quad *q) {
+    generate_relational(jle_v, q);
+}
+
+void generate_IF_GREATEREQ (quad* q) {
+    generate_relational(jge_v, q);
+}
+
+void generate_LESS (quad* q) {
+    generate_relational(jlt_v, q);
+}
+
+void generate_IF_GREATER (quad* q) {
+    generate_relational(jgt_v, q);
+}
+
+void generate_JUMP (quad* q) {
+    generate_relational(jump_v, q);
+}
+
+void generate_CALL (quad* q) {
+    instruction * t = malloc(sizeof(instruction));
+    if (t == NULL) exit(1);
+    t->opcode = call_v;
+    make_operand(q->arg1, &t->arg1);
+    t->srcLine = q->line;
+    emit_instruction(t);
+}
+
+void generate_PARAM (quad* q) {
+    instruction* t = malloc(sizeof(instruction));
+    if(t== NULL) exit(1);
+    t->opcode = pusharg_v;
+    make_operand(q->arg1, &t->arg1);
+    t->srcLine = q->line;
+    emit_instruction(t);
+}
+
+void generate_RETURN (quad* q) {
+    instruction * t = malloc(sizeof(instruction));
+    if(t == NULL) exit(1);
+    t->opcode =  assign_v;
+    make_retvaloperand(&t->result);
+    make_operand(q->result, &t->arg1);
+    t->srcLine = q->line;
+    emit_instruction(t);
+}
+
+void generate_GETRETVAL (quad* q) {
+    instruction *t = malloc(sizeof(instruction));
+    if (t == NULL) exit(1);
+    t->opcode = assign_v;
+    make_operand(q->result, &t->result);
+    make_retvaloperand(&t->arg1);
+    t->srcLine = q->line;
+    emit_instruction(t);
+}
+
+void generate_FUNCSTART (quad* q) {
+    symbol_table_entry * f = q->result->sym;
+    userfuncs_newfunc(f);
+    instruction * t = malloc(sizeof(instruction));
+    if (t == NULL) exit(1);
+    t->opcode = funcenter_v;
+    make_operand(q->result, &t->result);
+    t->srcLine = q->line;
+    emit_instruction(t);
+}
+
+void generate_FUNCEND (quad * q) {
+    instruction * t = malloc(sizeof(instruction));
+    if (t == NULL) exit(1);
+    t->opcode = funcexit_v;
+    make_operand(q->result, &t->result);
+    t->srcLine = q->line;
+    emit_instruction(t);
+}
+
+void generate_NEWTABLE (quad* q) {
+    generate(newtable_v, q);
+}
+
+void generate_TABLEGETELEM (quad* q) {
+    generate(tablegetelem_v,q);
+}
+
+void generate_TABLESETELEM (quad* q) {
+    generate(tablesetelem_v, q);
+}
+
+void generate_NOP (quad *) {
+    instruction * t = malloc(sizeof(instruction));
+    if (t == NULL) exit(1);
+    t->opcode = nop_v;
+    emit_instruction(t);
+}
+
+const char* vmopcode_to_string(vmopcode op){
+    switch(op){
+        case assign_v:       return "assign";
+
+        case add_v:          return "add";
+        case sub_v:          return "sub";
+        case mul_v:          return "mul";
+        case div_v:          return "div";
+        case mod_v:          return "mod";
+        case uminus_v:       return "uminus";
+
+        case and_v:          return "and";
+        case or_v:           return "or";
+        case not_v:          return "not";
+
+        case jeq_v:          return "jeq";
+        case jne_v:          return "jne";
+        case jle_v:          return "jle";
+        case jge_v:          return "jge";
+        case jlt_v:          return "jlt";
+        case jgt_v:          return "jgt";
+
+        case jump_v:         return "jump";
+
+        case call_v:         return "call";
+        case pusharg_v:      return "pusharg";
+        //case getretval:      return "getretval";
+
+        case funcenter_v:    return "funcenter";
+        case funcexit_v:     return "funcexit";
+
+        case newtable_v:     return "newtable";
+        case tablegetelem_v: return "tablegetelem";
+        case tablesetelem_v: return "tablesetelem";
+        case nop_v:          return "nop";
+        default:
+            return "unknown";
+    }
+}
+
+void print_arg(FILE* f, vmarg* arg){
+    if(arg == NULL){
+        fprintf(f, "%-10s ", " ");
+        return; 
+    }
+    int len = snprintf(NULL, 0, "%d:%u", arg->type, arg->val);
+    char* s = malloc(len + 1);
+    if(s == NULL){
+        fprintf(stderr, "print arg malloc failed\n");
+        exit(1);
+    }
+    sprintf(s, "%d:%u", arg->type, arg->val);
+    fprintf(f,"%-10s ", s);
+    free(s);
+}
+
+void print_instructions(FILE* f){
+    fprintf(f, "\n                                Strings table\n");
+    fprintf(f,"======================================================================================\n");
+    for (unsigned i = 0; i < totalStringConsts; i++) {
+        fprintf(f, "%u: %s\n", i, stringConsts[i]);
+    }
+    fprintf(f,"======================================================================================\n");
+    
+    fprintf(f, "\n                                Numbers table\n");
+    fprintf(f,"======================================================================================\n");
+    for (unsigned i = 0; i < totalNumConsts; i++) {
+        fprintf(f, "%u: %g\n", i, numConsts[i]);
+    }
+    fprintf(f,"======================================================================================\n");
+    fprintf(f, "\n                                User functions table\n");
+    fprintf(f,"======================================================================================\n");
+    for(unsigned i=0; i< totalUserFuncs; i++){
+        fprintf(f, "%u: Address = %u, Local size = %u, id = %s\n", i, userFuncs[i].address, userFuncs[i].localSize, userFuncs[i].id);
+    }
+    fprintf(f,"======================================================================================\n");
+    fprintf(f, "\n                               Library functions table\n");
+    fprintf(f,"======================================================================================\n");
+    for(unsigned i = 0; i < totalNamedLibfuncs; i ++){
+        fprintf(f, "%u: %s\n", i, namedLibfuncs[i]);
+    }
+    fprintf(f,"======================================================================================\n");
+    
+    fprintf(f, "\n                                   Instructions\n");
+    fprintf(f,"\n%-8s %-15s %-10s %-10s %-10s %-10s \n",
+    "instr#","opcode", "result", "arg1", "arg2", "srcLine");
+
+    fprintf(f,"--------------------------------------------------------------------------------------\n");
+
+    for(unsigned int i=0; i< currInstruction; i++){
+        int i_index_length = snprintf(NULL, 0, "%u:", i);
+        char* i_index = malloc(i_index_length + 1);
+        if(i_index == NULL){
+            fprintf(stderr, "i_index malloc failed\n");
+            exit(1);
+        }
+        sprintf(i_index, "%u:", i);
+        fprintf(f,"%-8s ", i_index);
+        free(i_index);
+        
+        fprintf(f,"%-15s ", vmopcode_to_string(t_instructions[i].opcode));
+
+        print_arg(f, &t_instructions[i].result);
+
+        print_arg(f, &t_instructions[i].arg1);
+        
+        print_arg(f, &t_instructions[i].arg2);
+
+        fprintf(f, "%-10u ", t_instructions[i].srcLine);
+        fprintf(f,"\n");
+    }
+
+    fprintf(f,"\n--------------------------------------------------------------------------------------\n");
 }
