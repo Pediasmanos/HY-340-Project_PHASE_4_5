@@ -43,21 +43,47 @@ struct avm_memcell {
 };
 typedef struct avm_memcell avm_memcell;
 
-static void avm_initstack(void);
+void avm_initstack(void);
+void resize_stack();
+void avm_memcellclear(avm_memcell* m);
 avm_memcell *avm_translate_operand(vmarg * arg, avm_memcell * reg);
 
 void execute_cycle(void);
 
-
+void execute_assign(instruction * instr);
 double add_impl(double x, double y);
 double sub_impl(double x, double y);
 double mul_impl(double x, double y);
 double div_impl(double x, double y);
 double mod_impl(double x, double y);
-//void execute_arithmetic(instruction * instr);
+void execute_arithmetic(instruction * instr);
+void execute_jeq(instruction * instr);
+void execute_jne(instruction * instr);
+void execute_jle(instruction * instr);
+void execute_jge(instruction * instr);
+void execute_jlt(instruction * instr);
+void execute_jgt(instruction * instr);
+void execute_jump(instruction *instr);
+void execute_nop(instruction * instr);
+
+
+//---------------- extras  for vm_extras.c ---------------
+unsigned char number_tobool(avm_memcell *m);
+unsigned char string_tobool(avm_memcell *m);
+unsigned char bool_tobool(avm_memcell *m);
+unsigned char table_tobool(avm_memcell *m);
+unsigned char userfunc_tobool(avm_memcell *m);
+unsigned char libfunc_tobool(avm_memcell *m);
+unsigned char nil_tobool(avm_memcell *m);
+unsigned char undef_tobool(avm_memcell *m);
+
+unsigned char avm_tobool(avm_memcell * m);
+
+unsigned char equalityDispatcher(avm_memcell* rv1, avm_memcell* rv2);
 
 void read_binary_file(char *exeName);
 const char* vmopcode_to_string(vmopcode op);
 void print_arg(FILE* f, vmarg* arg);
 void print_constants(FILE* f);
+
 #endif

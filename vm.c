@@ -27,7 +27,12 @@ unsigned pc = 0;
 
 unsigned char executionFinished = 0;
 
-static void avm_initstack(void){
+
+/* extern section*/
+extern char** typeStrings;
+/*---------------*/
+
+void avm_initstack(void){
     stack = malloc(stack_size * sizeof(avm_memcell));
     if (stack == NULL) exit(1);
     for(unsigned i = 0; i < stack_size; i ++){
@@ -48,6 +53,13 @@ void resize_stack() {
     stack = temp;
 }
 
+void avm_memcellclear(avm_memcell* m) {
+    if (m == NULL) {
+        return;
+    }
+    //todo: decrease reference counter
+    m->type = undef_m;
+}
 
 avm_memcell *avm_translate_operand(vmarg * arg, avm_memcell * reg){            //   POTE KALESMA ME LABEL
     switch (arg->type){
@@ -93,7 +105,7 @@ avm_memcell *avm_translate_operand(vmarg * arg, avm_memcell * reg){            /
 typedef void (*execute_func_t)(instruction*);
 
 execute_func_t executeFuncs[] = {
-    /*execute_assign,
+    execute_assign,
     execute_add, 
     execute_sub, 
     execute_mul, 
@@ -110,14 +122,14 @@ execute_func_t executeFuncs[] = {
     execute_jlt,
     execute_jgt,
     execute_jump,
-    execute_call,    
+    /*execute_call,    
     execute_pusharg, 
     execute_funcenter,
     execute_funcexit,
     execute_newtable,
     execute_tablegetelem,
-    execute_tablesetelem,
-    execute_nop*/
+    execute_tablesetelem,*/
+    execute_nop
 };
 
 void execute_cycle(void){
@@ -135,6 +147,41 @@ void execute_cycle(void){
     (*executeFuncs[instr->opcode])(instr);
     if(pc == oldPC){
         ++pc;
+    }
+}
+
+void execute_assign(instruction * instr){
+    avm_memcell * lv = avm_translate_operand(&instr->result, (avm_memcell *) 0);
+    avm_memcell * rv = avm_translate_operand(&instr->arg1, &ax);
+    assert(lv && ((&stack[0] <= lv && &stack[stack_size - 1] >= lv) || lv == &retval));
+    assert(rv);
+    avm_memcellclear(lv);
+    lv->type = rv->type;
+    switch(rv->type){
+        case number_m:
+            lv->data.numVal = rv->data.numVal;
+            break;
+        case string_m:
+            lv->data.strVal = rv->data.strVal;
+            break;
+        case bool_m:
+            lv->data.boolVal = rv->data.boolVal;
+            break;
+        case table_m:
+            lv->data.tableVal = rv->data.tableVal;
+                                                                                                     //TODO: increase reference counter
+            break;
+        case userfunc_m:
+            lv->data.funcVal = rv->data.funcVal;
+            break;
+        case libfunc_m:
+            lv->data.libfuncVal = rv->data.libfuncVal;
+            break;
+        case nil_m:
+            break;
+        case undef_m:
+            break;
+        default: assert(0);            
     }
 }
 
@@ -175,15 +222,14 @@ double mod_impl(double x, double y) {
     return ((int) x) % ((int) y);
 }
 
-/*
 void execute_arithmetic(instruction * instr){
     avm_memcell * lv = avm_translate_operand(&instr->result, (avm_memcell *) 0);
     avm_memcell * rv1 = avm_translate_operand(&instr->arg1, &ax);
     avm_memcell * rv2 = avm_translate_operand(&instr->arg2, &bx);
-    assert(lv && (&stack[0] <= lv && &stack[top] > lv || lv == &retval));
+    assert(lv && ((&stack[0] <= lv && &stack[stack_size - 1] >= lv) || lv == &retval));
     assert(rv1 && rv2);
     if (rv1->type != number_m || rv2->type != number_m) {
-        fprintf(stderr, "AVM runtime error: not a number operand\n");
+        fprintf(stderr, "AVM runtime error: not a number operand in arithmetic operation.\n");
         executionFinished = 1;
         return;
     }
@@ -191,216 +237,135 @@ void execute_arithmetic(instruction * instr){
     avm_memcellclear(lv);
     lv->type = number_m;
     lv->data.numVal = (*op)(rv1->data.numVal, rv2->data.numVal);
-}*/
+}
 
-/*-------------------------- Extra Helpers -----------------------------*/
-void read_binary_file(char *exeName) {
-    FILE *f = fopen(exeName, "rb");
-    if (f == NULL) {
-        fprintf(stderr, "AVM error: file %s not found\n", exeName);
+void execute_jeq(instruction * instr){
+    assert(instr->result.type == label_a);
+    avm_memcell * rv1 = avm_translate_operand(&instr->arg1, &ax);
+    avm_memcell * rv2 = avm_translate_operand(&instr->arg2, &bx);
+
+    unsigned char result = 0;
+    if(rv1->type == undef_m || rv2->type == undef_m){
+        fprintf(stderr, "AVM runtime error: undefined, in comparison (==).\n");
+        executionFinished = 1;
+        return;
+    }else if(rv1->type == nil_m || rv2->type == nil_m){
+        result = rv1->type == nil_m && rv2->type == nil_m;
+    }else if (rv1->type == bool_m || rv2->type == bool_m){
+        result = (avm_tobool(rv1) == avm_tobool(rv2));
+    }else if (rv1->type != rv2->type){
+        fprintf(stderr, "AVM runtime error: %s == %s is an illegal comparison\n", typeStrings[rv1->type], typeStrings[rv2->type]);
+        executionFinished = 1;
+        return;
+    }else {
+        result = equalityDispatcher(rv1, rv2);
+    }
+    if (result) {
+        pc = instr->result.val;
+    }
+}
+
+void execute_jne(instruction * instr){
+    assert(instr->result.type == label_a);
+    avm_memcell *rv1 = avm_translate_operand(&instr->arg1, &ax);
+    avm_memcell *rv2 = avm_translate_operand(&instr->arg2, &bx);
+
+    unsigned char result = 0;
+    if (rv1->type == undef_m || rv2->type == undef_m) {
+        fprintf(stderr, "AVM runtime error: undefined, in comparison (!=) .\n");
+        executionFinished = 1;
+        return;
+    } else if (rv1->type == nil_m || rv2->type == nil_m) {
+        result = rv1->type == nil_m && rv2->type == nil_m;
+    } else if (rv1->type == bool_m || rv2->type == bool_m) {
+        result = (avm_tobool(rv1) == avm_tobool(rv2));
+    } else if (rv1->type != rv2->type) {
+        fprintf(stderr, "AVM runtime error: %s != %s is an illegal comparison\n", typeStrings[rv1->type], typeStrings[rv2->type]);
+        executionFinished = 1;
+        return;
+    } else {
+        result = !equalityDispatcher(rv1, rv2);
+    }
+    if (result) {
+        pc = instr->result.val;
+    }
+}
+
+void execute_jle(instruction * instr){
+    assert(instr->result.type == label_a);
+    avm_memcell *rv1 = avm_translate_operand(&instr->arg1, &ax);
+    avm_memcell *rv2 = avm_translate_operand(&instr->arg2, &bx);
+    
+    unsigned char result = 0;
+    if (rv1->type != number_m || rv2->type != number_m) {
+        fprintf(stderr, "AVM runtime error: not a number operand in comparison (<=) \n");
+        executionFinished = 1;
         return;
     }
-    //magic number
-    unsigned magic_number;
-    fread(&magic_number, sizeof(unsigned), 1, f);
-    if (magic_number != 0x14470C35) {
-        fprintf(stderr, "AVM error: not an alpha executable\n");
-        fclose(f);
+    result = rv1->data.numVal <= rv2->data.numVal;
+    if (result) {
+        pc = instr->result.val;
+    }
+}
+
+void execute_jge(instruction * instr){
+    assert(instr->result.type == label_a);
+    avm_memcell *rv1 = avm_translate_operand(&instr->arg1, &ax);
+    avm_memcell *rv2 = avm_translate_operand(&instr->arg2, &bx);
+    
+    unsigned char result = 0;
+    if (rv1->type != number_m || rv2->type != number_m) {
+        fprintf(stderr, "AVM runtime error: not a number operand in comparison (>=) \n");
+        executionFinished = 1;
         return;
     }
-    //program var count
-    fread(&programvarCount, sizeof(unsigned), 1, f); 
-    //string constants
-    fread(&totalStringConsts, sizeof(unsigned), 1, f);
-    if (totalStringConsts != 0) {
-        stringConsts = malloc(totalStringConsts * sizeof(char *));
-        if (stringConsts == NULL) exit(1);
-    }
-    for (unsigned i = 0; i < totalStringConsts; i++) {
-        unsigned len = 0;
-        fread(&len, sizeof(unsigned), 1, f);
-        stringConsts[i] = malloc(len * sizeof(char));
-        if (stringConsts[i] == NULL) exit(1);
-        fread(stringConsts[i], sizeof(char), len, f);
-    }
-    //number constants
-    fread(&totalNumConsts, sizeof(unsigned), 1, f);
-    if (totalNumConsts != 0) {
-        numConsts = malloc(totalNumConsts * sizeof(double));
-        if (numConsts == NULL) exit(1);
-    }
-    for (unsigned i = 0; i < totalNumConsts; i++) {
-        fread(&numConsts[i], sizeof(double), 1, f);
-    }    
-    //user funcs
-    fread(&totalUserFuncs, sizeof(unsigned), 1, f);
-    if(totalUserFuncs != 0){
-        userFuncs = malloc(totalUserFuncs * sizeof(userfunc));
-        if(userFuncs == NULL) exit(1);
-    }
-    for(unsigned i = 0; i < totalUserFuncs; i++){
-        fread(&userFuncs[i].address, sizeof(unsigned), 1, f);
-        fread(&userFuncs[i].localSize, sizeof(unsigned), 1, f);
-        unsigned len = 0;
-        fread(&len, sizeof(unsigned), 1, f);
-        userFuncs[i].id = malloc(len * sizeof(char));
-        if(userFuncs[i].id == NULL) exit(1);
-        fread(userFuncs[i].id, sizeof(char), len, f);
-    }
-    //library funcs
-    fread(&totalNamedLibfuncs, sizeof(unsigned), 1, f);
-    if (totalNamedLibfuncs != 0) {
-        namedLibfuncs = malloc(totalNamedLibfuncs * sizeof(char *));
-        if(namedLibfuncs == NULL) exit(1);
-    }
-    for (unsigned i = 0; i < totalNamedLibfuncs; i++) {
-        unsigned len = 0;
-        fread(&len, sizeof(unsigned), 1, f);
-        namedLibfuncs[i] = malloc(len * sizeof(char));
-        if (namedLibfuncs[i] == NULL) exit(1);
-        fread(namedLibfuncs[i], sizeof(char), len, f);
-    }
-    //instructions
-    fread(&totalInstructions, sizeof(unsigned), 1, f);
-    if (totalInstructions != 0) {
-        code = malloc(totalInstructions * sizeof(instruction));
-        if (code == NULL) exit(1);
-    }
-    for (unsigned i = 0; i < totalInstructions; i++) {
-
-        unsigned char opcode = 0;
-        fread(&opcode, sizeof(unsigned char), 1, f);
-        code[i].opcode = opcode;
-
-        unsigned char type = 0;
-        fread(&type, sizeof(unsigned char), 1, f);
-        code[i].result.type = type;
-        fread(&code[i].result.val, sizeof(unsigned), 1, f);
-
-        type = 0;
-        fread(&type, sizeof(unsigned char), 1, f);
-        code[i].arg1.type = type;
-        fread(&code[i].arg1.val, sizeof(unsigned), 1, f);
-
-        type = 0;
-        fread(&type, sizeof(unsigned char), 1, f);
-        code[i].arg2.type = type;
-        fread(&code[i].arg2.val, sizeof(unsigned), 1, f);
+    result = rv1->data.numVal >= rv2->data.numVal;
+    if (result) {
+        pc = instr->result.val;
     }
 }
 
-const char* vmopcode_to_string(vmopcode op){
-    switch(op){
-        case assign_v:       return "assign";
-
-        case add_v:          return "add";
-        case sub_v:          return "sub";
-        case mul_v:          return "mul";
-        case div_v:          return "div";
-        case mod_v:          return "mod";
-        case uminus_v:       return "uminus";
-
-        case and_v:          return "and";
-        case or_v:           return "or";
-        case not_v:          return "not";
-
-        case jeq_v:          return "jeq";
-        case jne_v:          return "jne";
-        case jle_v:          return "jle";
-        case jge_v:          return "jge";
-        case jlt_v:          return "jlt";
-        case jgt_v:          return "jgt";
-
-        case jump_v:         return "jump";
-
-        case call_v:         return "call";
-        case pusharg_v:      return "pusharg";
-        //case getretval:      return "getretval";
-
-        case funcenter_v:    return "funcenter";
-        case funcexit_v:     return "funcexit";
-
-        case newtable_v:     return "newtable";
-        case tablegetelem_v: return "tablegetelem";
-        case tablesetelem_v: return "tablesetelem";
-        case nop_v:          return "nop";
-        default:
-            return "unknown";
-    }
-}
-
-void print_arg(FILE* f, vmarg* arg){
-    if(arg == NULL){
-        fprintf(f, "%-10s ", " ");
-        return; 
-    }
-    int len = snprintf(NULL, 0, "%d:%u", arg->type, arg->val);
-    char* s = malloc(len + 1);
-    if(s == NULL){
-        fprintf(stderr, "print arg malloc failed\n");
-        exit(1);
-    }
-    sprintf(s, "%d:%u", arg->type, arg->val);
-    fprintf(f,"%-10s ", s);
-    free(s);
-}
-
-void print_constants(FILE* f){
-    fprintf(f, "\n                                String Constants\n");
-    fprintf(f,"======================================================================================\n");
-    for (unsigned i = 0; i < totalStringConsts; i++) {
-        fprintf(f, "%u: %s\n", i, stringConsts[i]);
-    }
-    fprintf(f,"======================================================================================\n");
+void execute_jlt(instruction * instr){
+    assert(instr->result.type == label_a);
+    avm_memcell *rv1 = avm_translate_operand(&instr->arg1, &ax);
+    avm_memcell *rv2 = avm_translate_operand(&instr->arg2, &bx);
     
-    fprintf(f, "\n                                Number Constants\n");
-    fprintf(f,"======================================================================================\n");
-    for (unsigned i = 0; i < totalNumConsts; i++) {
-        fprintf(f, "%u: %g\n", i, numConsts[i]);
+    unsigned char result = 0;
+    if (rv1->type != number_m || rv2->type != number_m) {
+        fprintf(stderr, "AVM runtime error: not a number operand in comparison (<) \n");
+        executionFinished = 1;
+        return;
     }
-    fprintf(f,"======================================================================================\n");
-    fprintf(f, "\n                                User functions Constants\n");
-    fprintf(f,"======================================================================================\n");
-    for(unsigned i=0; i< totalUserFuncs; i++){
-        fprintf(f, "%u: Address = %u, Local size = %u, id = %s\n", i, userFuncs[i].address, userFuncs[i].localSize, userFuncs[i].id);
+    result = rv1->data.numVal < rv2->data.numVal;
+    if (result) {
+        pc = instr->result.val;
     }
-    fprintf(f,"======================================================================================\n");
-    fprintf(f, "\n                               Library functions Constants\n");
-    fprintf(f,"======================================================================================\n");
-    for(unsigned i = 0; i < totalNamedLibfuncs; i ++){
-        fprintf(f, "%u: %s\n", i, namedLibfuncs[i]);
-    }
-    fprintf(f,"======================================================================================\n");
+}
+
+void execute_jgt(instruction * instr){
+    assert(instr->result.type == label_a);
+    avm_memcell *rv1 = avm_translate_operand(&instr->arg1, &ax);
+    avm_memcell *rv2 = avm_translate_operand(&instr->arg2, &bx);
     
-    fprintf(f, "\n                                   Code Segment\n");
-    fprintf(f,"\n%-8s %-15s %-10s %-10s %-10s \n",
-    "instr#","opcode", "result", "arg1", "arg2");
-
-    fprintf(f,"--------------------------------------------------------------------------------------\n");
-
-    for(unsigned int i=0; i< totalInstructions; i++){
-        int i_index_length = snprintf(NULL, 0, "%u:", i);
-        char* i_index = malloc(i_index_length + 1);
-        if(i_index == NULL){
-            fprintf(stderr, "i_index malloc failed\n");
-            exit(1);
-        }
-        sprintf(i_index, "%u:", i);
-        fprintf(f,"%-8s ", i_index);
-        free(i_index);
-        
-        fprintf(f,"%-15s ", vmopcode_to_string(code[i].opcode));
-
-        print_arg(f, &code[i].result);
-
-        print_arg(f, &code[i].arg1);
-        
-        print_arg(f, &code[i].arg2);
-
-        fprintf(f,"\n");
+    unsigned char result = 0;
+    if (rv1->type != number_m || rv2->type != number_m) {
+        fprintf(stderr, "AVM runtime error: not a number operand in comparison (>) \n");
+        executionFinished = 1;
+        return;
     }
+    result = rv1->data.numVal > rv2->data.numVal;
+    if (result) {
+        pc = instr->result.val;
+    }
+}
 
-    fprintf(f,"\n--------------------------------------------------------------------------------------\n");
+void execute_jump(instruction * instr){
+    assert(instr->result.type == label_a);
+    pc = instr->result.val;
+}
+
+void execute_nop(instruction *) {
+    return;  //nothing
 }
 
 int main(int argc, char **argv) {
