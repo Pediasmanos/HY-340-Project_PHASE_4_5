@@ -10,11 +10,303 @@ function g(a) {
     return a;
 }*/
 
-abc;
-
+//abc;
+/*
 function ok(){
     x = 5;
     abc = x;
+}*/
+
+//x= 5;
+//x;
+
+//ok([], print);
+
+//t = "print";
+
+
+//t("print");
+
+
+//x = 5; 
+
+
+
+/*
+x = (
+        -(function(x){
+            return [{"x": x}];
+        }) (2).x + 2
+
+) and not false or 2>=2;*/
+
+/*
+x = [-4, 13, 12.34, a+b];
+t =[ {"x": 0},{"y": a+b},{-1: 0} ];
+
+t =[ {"x": 0},{"y": a+b},{-1: 0} ];
+a = x + y + z;*/
+
+
+//a = ++t.x;
+//a = x--;
+
+//++x;
+
+//a = t.x++;
+
+//not(true);
+
+//(a or c and e>f);
+
+//(a<b) and (c<d);
+
+//(a<b) and (c<d);
+
+//((x=y) and c < d);
+
+//y = 5;
+
+//a and not b;
+
+//not(b);
+
+//a or b;
+
+//a>3 or b;
+
+//a and b;
+/*
+if (a)
+    x = y;
+else
+    y = z;*/
+/*
+if (x + y >= z - w)
+    f(x, y, z);*/
+
+//y = (x<7) == (c>5);
+
+//y = (x<7) + (c>5);
+
+//y = (x < 7);
+//(x < 7);
+
+/*if( (x<7) == (c>5) < c * 4){
+
+}*/
+
+//-(x=a+b/2);
+
+//not x == y;
+
+//(not x) == y;
+
+//not (a < b);
+
+//not a;
+
+
+
+//a[x<7];
+
+
+//(function a(){ }) (c,d,e) [x>7];
+
+//foo(10,20).a;
+//foo(a == 5);
+//foo(x>3, y<4, x+1/2);
+//x = 3 + 2 * 5;
+//y = x;
+//obj = [ { "m" : x != 25} ];
+
+//obj = [ { "m" : (x > 5) } ];
+
+
+/*while ( i < 8 ) {
+    break;
+    function f () {
+        //break;
+    }
+}*/
+
+/*while(x==4){
+    function (){
+        while(true) break;
+
+        break;
+        while(false)continue;
+    }
+    
+}*/
+
+/*
+while(true){
+    function (){
+        while(true){
+            break;
+        }
+    }
+}*/
+
+/*
+if (x > 5) {
+    function b() {
+        y = 5;
+    }
+}*/
+
+/*
+x = 5;
+
+function b () {
+    y = 7;
+
+    function c(){
+        function d(){
+
+        }
+    }
 }
 
-ok();
+z = 1;*/
+
+/*
+while (a) {
+    a = f(a);
+    if (a){
+        break;
+    }
+    else{
+        continue;
+    }
+    continue;
+    break;
+}*/
+
+
+//x = 7;
+/*
+while (true) {
+    if (y > 5) {
+        break;
+    } else {
+        if (y == 7) {
+            print();
+            while (true) {
+                break;
+            }
+            continue;
+        } else {
+            continue;
+        }
+    }
+    function ab(arg1,arg2) {
+        i = 0;
+        while (arg1 == arg2) {
+            i++;
+            if(i > 25) continue;
+        }
+    }
+    /*continue;
+    continue;
+    break;
+    break;
+    continue;
+    break;*/
+}*/
+
+
+/*function test(arg3, arg4) {
+    while (arg3 > 5) {
+        arg4 = arg4 * 2;
+        if (arg4 > 20) {
+            break;
+        }
+    }
+}
+
+x = 10;*/
+/*
+x = f();
+while (x) {
+    function g() {
+        while (true) {
+            continue;
+        }
+    }
+    break;
+}*/
+
+/*
+for ( i = 0; print(i); ++i ){
+    print("*");
+}*/
+/*
+function a() {
+    if (x > 5) {
+        return x == 7;
+    }
+    for (y = 0; y < 15; y++) {
+        p = y * 2;
+        function b() {
+            return z > 5;
+        }
+        return;
+    }
+    d = 10;
+    return;
+}*/
+
+/*
+function f(){
+    return z > 5;
+}*/
+
+
+function b() {
+    t = true;
+    f = false;
+    s = "keke";
+    x = 6;
+    p = 3.14;
+    n = nil;
+    if (x > 3 and p >= 2 or a > 2 or c <= d and e == b and not g != h) {
+        return true;
+    }
+}
+
+if(not b()){
+    if(vlatas == 2){}
+}
+
+/*
+function b() {
+    t = true;
+    f = false;
+    s = "keke";
+    x = 6;
+    p = 3.14;
+    n = nil;
+    if (x > 3 and p >= 2 or a or not b or c <= d and e == f and not g != h) {
+        return true;
+    }
+}*/
+
+//[false, true, [], 5, [ "hello", "lol" ], []];
+
+/*
+for (f(a, b); i < 5; [false, true, [], 5, [ "hello", "lol" ], []]) {
+    print("*");
+}*/
+
+/*
+for ([false, true, [], 5, [ "hello", "lol" ], []]; i < 5; f(a, b)) {
+    print("*");
+}*/
+
+//[ "hello", "lol" ];
+//[];
+
+//[false, true, [], 5, [ "hello", "lol" ], []];
+//f(a, b);

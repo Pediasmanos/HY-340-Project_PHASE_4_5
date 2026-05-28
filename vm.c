@@ -17,6 +17,7 @@ unsigned totalInstructions = 0;
 avm_memcell *stack = NULL;
 unsigned stack_size = 4096;
 
+//---------- REGISTERS -------------
 //unsigned globalmem = 1;
 unsigned top = 0;
 unsigned topsp = 0;
@@ -24,8 +25,9 @@ avm_memcell retval;
 avm_memcell ax;
 avm_memcell bx;
 unsigned pc = 0;
-
+//----------------------------------
 unsigned char executionFinished = 0;
+unsigned totalActuals = 0;
 
 
 /* extern section*/
@@ -122,11 +124,11 @@ execute_func_t executeFuncs[] = {
     execute_jlt,
     execute_jgt,
     execute_jump,
-    /*execute_call,    
+    execute_call,    
     execute_pusharg, 
     execute_funcenter,
     execute_funcexit,
-    execute_newtable,
+    /*execute_newtable,
     execute_tablegetelem,
     execute_tablesetelem,*/
     execute_nop
@@ -153,7 +155,7 @@ void execute_cycle(void){
 void execute_assign(instruction * instr){
     avm_memcell * lv = avm_translate_operand(&instr->result, (avm_memcell *) 0);
     avm_memcell * rv = avm_translate_operand(&instr->arg1, &ax);
-    assert(lv && ((&stack[0] <= lv && &stack[stack_size - 1] >= lv) || lv == &retval));
+    assert(lv && ((&stack[0] <= lv && &stack[top] >= lv) || lv == &retval));
     assert(rv);
     avm_memcellclear(lv);
     lv->type = rv->type;
@@ -226,7 +228,7 @@ void execute_arithmetic(instruction * instr){
     avm_memcell * lv = avm_translate_operand(&instr->result, (avm_memcell *) 0);
     avm_memcell * rv1 = avm_translate_operand(&instr->arg1, &ax);
     avm_memcell * rv2 = avm_translate_operand(&instr->arg2, &bx);
-    assert(lv && ((&stack[0] <= lv && &stack[stack_size - 1] >= lv) || lv == &retval));
+    assert(lv && ((&stack[0] <= lv && &stack[top] >= lv) || lv == &retval));
     assert(rv1 && rv2);
     if (rv1->type != number_m || rv2->type != number_m) {
         fprintf(stderr, "AVM runtime error: not a number operand in arithmetic operation.\n");
@@ -364,6 +366,66 @@ void execute_jump(instruction * instr){
     pc = instr->result.val;
 }
 
+void execute_call(instruction *instr) {
+    avm_memcell *arg = avm_translate_operand(&instr->arg1, &ax);
+    if(arg->type != userfunc_m && arg->type != libfunc_m){
+        fprintf(stderr, "call not with a function.\n");
+        executionFinished = 1;
+        return;
+    }
+    
+    if (top + 4 >= stack_size) {
+        resize_stack();
+    }
+    stack[top].type = number_m;
+    stack[top].data.numVal = totalActuals;
+    stack[top + 1].type = number_m;
+    stack[top + 1].data.numVal = pc + 1;
+    stack[top + 2].type = number_m;
+    stack[top + 2].data.numVal = top - totalActuals;
+    stack[top + 3].type = number_m;
+    stack[top + 3].data.numVal = topsp;
+    top += 4;
+    //topsp = top;
+
+    if (arg->type == userfunc_m) {
+        pc = userFuncs[arg->data.funcVal].address;
+        assert(pc < totalInstructions);
+        assert(code[pc].opcode == funcenter_v);
+    } else {
+        //TODO library function
+    }
+}   
+
+void execute_pusharg(instruction* instr){
+    avm_memcell *arg = avm_translate_operand(&instr->arg1, &ax);
+    if (top >= stack_size) {
+        resize_stack();
+    }
+    avm_stack_assign(&stack[top], arg);
+    totalActuals++;
+    top++;
+}
+
+void execute_funcenter(instruction* instr){
+    totalActuals = 0;
+    avm_memcell *arg = avm_translate_operand(&instr->result, &ax);
+    topsp = top;
+    top += userFuncs[arg->data.funcVal].localSize;
+}
+
+void execute_funcexit(instruction*){
+    unsigned oldTop = top;
+    //restore
+    top = stack[topsp - 2].data.numVal;
+    pc = stack[topsp - 3].data.numVal;
+    topsp = stack[topsp - 1].data.numVal;
+    //clear
+    while (oldTop-- >= top) {
+        avm_memcellclear(&stack[oldTop]);       //oldTop, is actually "new" top, of last function enter
+    }
+}
+
 void execute_nop(instruction *) {
     return;  //nothing
 }
@@ -377,5 +439,8 @@ int main(int argc, char **argv) {
     read_binary_file(exeName);
     print_constants(stdout);
     avm_initstack();
+    while (executionFinished == 0) {
+        execute_cycle();
+    }
     return 0;
 }

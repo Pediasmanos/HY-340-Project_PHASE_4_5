@@ -92,6 +92,36 @@ unsigned char equalityDispatcher(avm_memcell* rv1, avm_memcell* rv2){
     }
 }
 
+void avm_stack_assign(avm_memcell *m, avm_memcell *arg){
+    m->type = arg->type;
+    switch (arg->type) {
+        case number_m:
+            m->data.numVal = arg->data.numVal;
+            break;
+        case string_m:
+            m->data.strVal = arg->data.strVal;
+            break;
+        case bool_m:
+            m->data.boolVal = arg->data.boolVal;
+            break;
+        case table_m:
+            //TODO maybe increase reference counter for garbage collection
+            m->data.tableVal = arg->data.tableVal;
+            break;
+        case userfunc_m:
+            m->data.funcVal = arg->data.funcVal;
+            break;
+        case libfunc_m:
+            m->data.libfuncVal = arg->data.libfuncVal;
+            break;
+        case nil_m:
+            break;
+        case undef_m:
+            break;
+        default: assert(0);
+    }
+}
+
 /*--------------------------- printing + binary file reading ---------------------------------------*/
 void read_binary_file(char *exeName) {
     FILE *f = fopen(exeName, "rb");

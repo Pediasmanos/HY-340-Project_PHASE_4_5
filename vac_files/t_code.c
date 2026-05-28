@@ -256,6 +256,7 @@ void generate_tcode(void){
 void generate (vmopcode op, quad * quad) {
     instruction *t = malloc(sizeof(instruction));
     if (t == NULL) exit(1);
+    memset(t, 0, sizeof(instruction));
     t->opcode = op;
     make_operand(quad->arg1, &t->arg1);
     make_operand(quad->arg2, &t->arg2);
@@ -268,6 +269,7 @@ void generate (vmopcode op, quad * quad) {
 void generate_relational(vmopcode op, quad *q) {
     instruction *t = malloc(sizeof(instruction));
     if (t == NULL) exit(1);
+    memset(t, 0, sizeof(instruction));
     t->opcode = op;
     make_operand(q->arg1, &t->arg1);
     make_operand(q->arg2, &t->arg2);
@@ -332,6 +334,7 @@ void generate_JUMP (quad* q) {
 void generate_CALL (quad* q) {
     instruction * t = malloc(sizeof(instruction));
     if (t == NULL) exit(1);
+    memset(t, 0, sizeof(instruction));
     t->opcode = call_v;
     make_operand(q->arg1, &t->arg1);
     t->srcLine = q->line;
@@ -341,6 +344,7 @@ void generate_CALL (quad* q) {
 void generate_PARAM (quad* q) {
     instruction* t = malloc(sizeof(instruction));
     if(t== NULL) exit(1);
+    memset(t, 0, sizeof(instruction));
     t->opcode = pusharg_v;
     make_operand(q->arg1, &t->arg1);
     t->srcLine = q->line;
@@ -350,6 +354,7 @@ void generate_PARAM (quad* q) {
 void generate_RETURN (quad* q) {
     instruction * t = malloc(sizeof(instruction));
     if(t == NULL) exit(1);
+    memset(t, 0, sizeof(instruction));
     t->opcode =  assign_v;
     make_retvaloperand(&t->result);
     make_operand(q->result, &t->arg1);
@@ -360,6 +365,7 @@ void generate_RETURN (quad* q) {
 void generate_GETRETVAL (quad* q) {
     instruction *t = malloc(sizeof(instruction));
     if (t == NULL) exit(1);
+    memset(t, 0, sizeof(instruction));
     t->opcode = assign_v;
     make_operand(q->result, &t->result);
     make_retvaloperand(&t->arg1);
@@ -372,6 +378,7 @@ void generate_FUNCSTART (quad* q) {
     userfuncs_newfunc(f);
     instruction * t = malloc(sizeof(instruction));
     if (t == NULL) exit(1);
+    memset(t, 0, sizeof(instruction));
     t->opcode = funcenter_v;
     make_operand(q->result, &t->result);
     t->srcLine = q->line;
@@ -381,6 +388,7 @@ void generate_FUNCSTART (quad* q) {
 void generate_FUNCEND (quad * q) {
     instruction * t = malloc(sizeof(instruction));
     if (t == NULL) exit(1);
+    memset(t, 0, sizeof(instruction));
     t->opcode = funcexit_v;
     make_operand(q->result, &t->result);
     t->srcLine = q->line;
@@ -402,6 +410,7 @@ void generate_TABLESETELEM (quad* q) {
 void generate_NOP (quad *) {
     instruction * t = malloc(sizeof(instruction));
     if (t == NULL) exit(1);
+    memset(t, 0, sizeof(instruction));
     t->opcode = nop_v;
     emit_instruction(t);
 }

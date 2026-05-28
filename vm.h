@@ -64,6 +64,10 @@ void execute_jge(instruction * instr);
 void execute_jlt(instruction * instr);
 void execute_jgt(instruction * instr);
 void execute_jump(instruction *instr);
+void execute_call(instruction *instr);
+void execute_pusharg(instruction* instr);
+void execute_funcenter(instruction* instr);
+void execute_funcexit(instruction* instr);
 void execute_nop(instruction * instr);
 
 
@@ -80,6 +84,8 @@ unsigned char undef_tobool(avm_memcell *m);
 unsigned char avm_tobool(avm_memcell * m);
 
 unsigned char equalityDispatcher(avm_memcell* rv1, avm_memcell* rv2);
+
+void avm_stack_assign(avm_memcell *m, avm_memcell *arg);
 
 void read_binary_file(char *exeName);
 const char* vmopcode_to_string(vmopcode op);
