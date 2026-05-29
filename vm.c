@@ -59,7 +59,9 @@ void avm_memcellclear(avm_memcell* m) {
     if (m == NULL) {
         return;
     }
-    //todo: decrease reference counter
+    if (m->type == table_m) {
+        avm_tabledecrefcounter(m->data.tableVal);
+    }
     m->type = undef_m;
 }
 
@@ -128,9 +130,9 @@ execute_func_t executeFuncs[] = {
     execute_pusharg, 
     execute_funcenter,
     execute_funcexit,
-    /*execute_newtable,
+    execute_newtable,
     execute_tablegetelem,
-    execute_tablesetelem,*/
+    execute_tablesetelem,
     execute_nop
 };
 
@@ -142,6 +144,7 @@ void execute_cycle(void){
         executionFinished = 1;
         return;
     }
+    //debug_printing(pc, top, topsp, totalActuals, stack);
     assert(pc < totalInstructions);
     instruction* instr = code + pc;
     assert((instr->opcode >=0 && instr->opcode <=5) || (instr->opcode>= 10 && instr->opcode <= 24));
@@ -154,8 +157,13 @@ void execute_cycle(void){
 
 void execute_assign(instruction * instr){
     avm_memcell * lv = avm_translate_operand(&instr->result, (avm_memcell *) 0);
-    avm_memcell * rv = avm_translate_operand(&instr->arg1, &ax);
     assert(lv && ((&stack[0] <= lv && &stack[top] >= lv) || lv == &retval));
+    if (instr->arg1.type == 0 && instr->arg1.val == 0) {
+        avm_memcellclear(lv);
+        lv->type = undef_m;
+        return;
+    }
+    avm_memcell * rv = avm_translate_operand(&instr->arg1, &ax);
     assert(rv);
     avm_memcellclear(lv);
     lv->type = rv->type;
@@ -171,7 +179,7 @@ void execute_assign(instruction * instr){
             break;
         case table_m:
             lv->data.tableVal = rv->data.tableVal;
-                                                                                                     //TODO: increase reference counter
+            avm_tableincrefcounter(lv->data.tableVal);
             break;
         case userfunc_m:
             lv->data.funcVal = rv->data.funcVal;
@@ -424,6 +432,59 @@ void execute_funcexit(instruction*){
     while (oldTop-- >= top) {
         avm_memcellclear(&stack[oldTop]);       //oldTop, is actually "new" top, of last function enter
     }
+}
+
+void execute_newtable(instruction *instr) {
+    avm_memcell * lv = avm_translate_operand(&instr->result, (avm_memcell *) 0);
+    assert(lv && ((&stack[0] <= lv && &stack[top] >= lv) || lv == &retval));
+    avm_memcellclear(lv);
+    lv->type = table_m;
+    lv->data.tableVal = avm_tablenew();
+    avm_tableincrefcounter(lv->data.tableVal);
+}
+
+void execute_tablegetelem(instruction *instr) {
+    avm_memcell * lv = avm_translate_operand(&instr->result, (avm_memcell *) 0);
+    avm_memcell * t = avm_translate_operand(&instr->arg1, (avm_memcell *) 0);
+    avm_memcell * i = avm_translate_operand(&instr->arg2, &ax);
+
+    assert(lv && ((&stack[0] <= lv && &stack[top] >= lv) || lv == &retval));
+    assert(t && (&stack[0] <= t && &stack[top] >= t));
+    assert(i);
+
+    avm_memcellclear(lv);
+    lv->type = nil_m;
+    if(t->type != table_m){
+        fprintf(stderr, "AVM runtime error: trying to access element of non-table.\n");
+        executionFinished = 1;
+        return;
+    }
+    avm_memcell * content = avm_tablegetelem(t->data.tableVal, i);
+    if (content) {
+        avm_stack_assign(lv, content);
+    } else {
+        char * is = avm_tostring(i);
+        if(is != NULL){
+            fprintf(stderr, "AVM runtime warning: no element with index %s found in table.\n", is);
+            free(is);
+        }
+    }
+}
+
+void execute_tablesetelem(instruction *instr) {
+    avm_memcell * t = avm_translate_operand(&instr->result, (avm_memcell *) 0);
+    avm_memcell * i = avm_translate_operand(&instr->arg1, &ax);
+    avm_memcell * c = avm_translate_operand(&instr->arg2, &bx);
+
+    assert(t && (&stack[0] <= t && &stack[top] >= t));
+    assert(i && c);
+
+    if(t->type != table_m){
+        fprintf(stderr, "AVM runtime error: trying to access element of non-table.\n");
+        executionFinished = 1;
+        return;
+    }
+    avm_tablesetelem(t->data.tableVal, i, c);
 }
 
 void execute_nop(instruction *) {

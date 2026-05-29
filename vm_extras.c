@@ -92,6 +92,39 @@ unsigned char equalityDispatcher(avm_memcell* rv1, avm_memcell* rv2){
     }
 }
 
+char * avm_tostring(avm_memcell *m){
+    if (m == NULL) {
+        return NULL;
+    }
+    int len = 0;
+    char *s;
+    switch(m->type) {
+        case number_m:
+            len = snprintf(NULL, 0, "%g", m->data.numVal);
+            s = malloc(len + 1);
+            if(s == NULL){
+                fprintf(stderr, "avm to string malloc failed\n");
+                exit(1);
+            }
+            sprintf(s, "%g", m->data.numVal);
+            return s;
+        case string_m:
+            len = strlen(m->data.strVal);
+            s = malloc(len + 1);
+            if (s == NULL) {
+                fprintf(stderr, "avm to string malloc failed\n");
+                exit(1);
+            }
+            strcpy(s, m->data.strVal);
+            return s;
+        //case bool_m:
+        //case table_m:                                                         <=============================
+        //case userfunc_m:
+        //case libfunc_m:
+        default: assert(0);
+    } 
+}
+
 void avm_stack_assign(avm_memcell *m, avm_memcell *arg){
     m->type = arg->type;
     switch (arg->type) {
@@ -105,8 +138,8 @@ void avm_stack_assign(avm_memcell *m, avm_memcell *arg){
             m->data.boolVal = arg->data.boolVal;
             break;
         case table_m:
-            //TODO maybe increase reference counter for garbage collection
             m->data.tableVal = arg->data.tableVal;
+            avm_tableincrefcounter(m->data.tableVal);
             break;
         case userfunc_m:
             m->data.funcVal = arg->data.funcVal;
@@ -119,6 +152,187 @@ void avm_stack_assign(avm_memcell *m, avm_memcell *arg){
         case undef_m:
             break;
         default: assert(0);
+    }
+}
+
+unsigned hash_num(double num){
+    return (unsigned)num % AVM_TABLE_HASHSIZE;
+}
+
+unsigned hash_str(char* str){
+    unsigned int h = 5381;
+    while (*str){
+        h = h * 33  ^ (unsigned char)*str++;
+    }
+    return h % AVM_TABLE_HASHSIZE;
+}
+
+avm_table *avm_tablenew(void){
+    avm_table * t = (avm_table *)malloc(sizeof(avm_table));
+    if (t == NULL) exit(1);
+    AVM_WIPEOUT(*t);
+    t->refCounter = 0;
+    t->totalStr = 0;
+    t->totalNum = 0;
+    avm_tablebucketsinit(t->numIndexed);
+    avm_tablebucketsinit(t->strIndexed);
+    return t;
+}
+
+void avm_tablebucketsinit(avm_table_bucket **p) {
+    for(unsigned i=0; i < AVM_TABLE_HASHSIZE; i++){
+        p[i] = (avm_table_bucket*) 0;
+    }
+}
+
+void avm_tablebucketsdestroy(avm_table_bucket **p){
+    for(unsigned i = 0; i < AVM_TABLE_HASHSIZE; i++){
+        avm_table_bucket *b = p[i];
+        while (b) {
+            avm_table_bucket * del = b;
+            b = b->next;
+            avm_memcellclear(&del->key);
+            avm_memcellclear(&del->value);
+            free(del);
+        }
+        p[i] = (avm_table_bucket*) 0;
+    }
+}
+
+void avm_tabledestroy(avm_table * t){
+    avm_tablebucketsdestroy(t->numIndexed);
+    avm_tablebucketsdestroy(t->strIndexed);
+    free(t);
+}
+
+avm_memcell *avm_tablegetelem(avm_table * t, avm_memcell * key){
+    assert(t !=NULL && key !=NULL);
+    if(key->type != number_m && key->type != string_m){
+        fprintf(stderr, "AVM runtime error: invalid key type for table access\n");
+        exit(1);
+    }
+    unsigned index = 0;
+    avm_table_bucket *bucket = NULL;
+    switch(key->type){
+        case number_m:
+            index = hash_num(key->data.numVal);
+            bucket = t->numIndexed[index];
+            while(bucket){
+                if (bucket->key.data.numVal == key->data.numVal) {
+                    return &bucket->value;
+                }
+                bucket = bucket->next;
+            }
+            return NULL;
+        case string_m:
+            index = hash_str(key->data.strVal);
+            bucket = t->strIndexed[index];
+            while(bucket){
+                if (strcmp(bucket->key.data.strVal, key->data.strVal ) == 0) {
+                    return &bucket->value;
+                }
+                bucket = bucket->next;
+            }
+            return NULL;
+        case bool_m:
+        case userfunc_m://TODO
+        case libfunc_m://TODO
+        case table_m://TODO
+        default:
+            assert(0);
+    }
+}
+
+void avm_tablesetelem(avm_table * t, avm_memcell * key, avm_memcell * value){
+    assert(t !=NULL && key !=NULL && value !=NULL);
+    if(key->type != number_m && key->type != string_m){
+        fprintf(stderr, "AVM runtime error: invalid key type for table access\n");
+        exit(1);
+    }
+
+    unsigned index = 0;
+    avm_table_bucket *bucket = NULL;
+    switch(key->type){
+        case number_m:
+            index = hash_num(key->data.numVal);
+            bucket = t->numIndexed[index];
+            while(bucket && bucket->key.data.numVal != key->data.numVal){
+                bucket = bucket->next;
+            }
+            if(bucket){
+                if (bucket->value.type == table_m) {
+                    avm_tabledecrefcounter(bucket->value.data.tableVal);
+                }
+                if(value->type == nil_m){
+                    bucket->value.type = nil_m;
+                    t->totalNum--;
+                    return;
+                }
+                avm_stack_assign(&bucket->value, value);
+            }else{
+                if(value->type == nil_m){
+                    return;
+                }
+                avm_table_bucket *new_bucket = (avm_table_bucket *)malloc(sizeof(avm_table_bucket));
+                if(new_bucket == NULL) exit(1);
+                AVM_WIPEOUT(*new_bucket);
+                new_bucket->key.type = number_m;
+                new_bucket->key.data.numVal = key->data.numVal;
+                avm_stack_assign(&new_bucket->value, value);
+                new_bucket->next = t->numIndexed[index];
+                t->numIndexed[index] = new_bucket;
+                t->totalNum++;
+            }
+            break;
+        case string_m:
+            index = hash_str(key->data.strVal);
+            bucket = t->strIndexed[index];
+            while(bucket && strcmp(bucket->key.data.strVal, key->data.strVal) != 0){
+                bucket = bucket->next;
+            }
+            if(bucket){
+                if (bucket->value.type == table_m) {
+                    avm_tabledecrefcounter(bucket->value.data.tableVal);
+                }
+                if(value->type == nil_m){
+                    bucket->value.type = nil_m;
+                    t->totalStr--;
+                    return;
+                }
+                avm_stack_assign(&bucket->value, value);
+            }else{
+                if(value->type == nil_m){
+                    return;
+                }
+                avm_table_bucket *new_bucket = (avm_table_bucket *)malloc(sizeof(avm_table_bucket));
+                if(new_bucket == NULL) exit(1);
+                AVM_WIPEOUT(*new_bucket);
+                new_bucket->key.type = string_m;
+                new_bucket->key.data.strVal = key->data.strVal;
+                avm_stack_assign(&new_bucket->value, value);
+                new_bucket->next = t->strIndexed[index];
+                t->strIndexed[index] = new_bucket;
+                t->totalStr++;
+            }
+            break;
+        case bool_m://TODO
+        case userfunc_m://TODO
+        case libfunc_m://TODO
+        case table_m://TODO
+        default:
+            assert(0);
+    }
+}
+
+void avm_tableincrefcounter(avm_table *t) {
+    (t->refCounter)++;
+}
+
+void avm_tabledecrefcounter(avm_table *t) {
+    assert(t->refCounter > 0);
+    t->refCounter--;
+    if (t->refCounter == 0) {
+        avm_tabledestroy(t);
     }
 }
 
@@ -330,4 +544,46 @@ void print_constants(FILE* f){
     }
 
     fprintf(f,"\n--------------------------------------------------------------------------------------\n");
+}
+
+void debug_printing(unsigned pc, unsigned top, unsigned topsp, unsigned totalActuals, avm_memcell* stack){
+    fprintf(stderr, "=======================================================\n");
+    fprintf(stderr, "PC: %u\n", pc);
+    fprintf(stderr, "Current instruction: %s\n", vmopcode_to_string(code[pc].opcode));
+    fprintf(stderr, "Top: %u\n", top);
+    fprintf(stderr, "TopSP: %u\n", topsp);
+    fprintf(stderr, "Total actuals: %u\n", totalActuals);
+    fprintf(stderr, "Stack:\n");
+    for(unsigned i = 0; i < top; i++){
+        fprintf(stderr, "%u: type = %s, ", i, typeStrings[stack[i].type]);
+        switch (stack[i].type) {
+            case number_m:
+                fprintf(stderr, "value = %g", stack[i].data.numVal);
+                break;
+            case string_m:
+                fprintf(stderr, "value = %s", stack[i].data.strVal);
+                break;
+            case bool_m:
+                fprintf(stderr, "value = %s", stack[i].data.boolVal ? "true" : "false");
+                break;
+            case table_m:
+                fprintf(stderr, "value = <table at %p>", (void*) stack[i].data.tableVal);
+                break;
+            case userfunc_m:
+                fprintf(stderr, "value = userfunc#%u", stack[i].data.funcVal);
+                break;
+            case libfunc_m:
+                fprintf(stderr, "value = %s", stack[i].data.libfuncVal);
+                break;
+            case nil_m:
+                fprintf(stderr, "value = nil");
+                break;
+            case undef_m:
+                fprintf(stderr, "value = undef");
+                break;
+            default:
+                assert(0);
+        }
+        fprintf(stderr, "\n");
+    }
 }

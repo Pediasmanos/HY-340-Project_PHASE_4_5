@@ -263,8 +263,8 @@ function f(){
     return z > 5;
 }*/
 
-
-function b() {
+/*
+function b(arg1, arg2) {
     t = true;
     f = false;
     s = "keke";
@@ -272,13 +272,13 @@ function b() {
     p = 3.14;
     n = nil;
     if (x > 3 and p >= 2 or a > 2 or c <= d and e == b and not g != h) {
-        return true;
+        return;
     }
 }
-
-if(not b()){
+b(arg1, arg2);*/
+/*if(not b(arg1, arg2)){
     if(vlatas == 2){}
-}
+}*/
 
 /*
 function b() {
@@ -310,3 +310,50 @@ for ([false, true, [], 5, [ "hello", "lol" ], []]; i < 5; f(a, b)) {
 
 //[false, true, [], 5, [ "hello", "lol" ], []];
 //f(a, b);
+
+/*
+function fact(n){
+    if(n== 1)
+        return 1;
+    else
+        return n* fact(n-1);
+}
+
+fact(11);*/
+/*
+a = [];
+
+a[1] = 5;
+a[2] = "string";
+a[1] = nil;
+*/
+
+//var;
+//a = [];
+//a[8];   // == nil
+//a[8] = var;
+//y=2; w=1 ;
+//if(a[8] == nil) y>w;
+
+//array = [];
+//array["str"] = 70;  // SEG FAULT
+
+//array = [{true: 10}];   // SEG FAULT          OPOTE MALLON h STR HASH
+
+//if(array["STR"] == 10) y>w;
+function g(){
+    t = [5, "keke", true, 1];
+    x = t;
+    y = t;
+    x = y;
+
+
+    x = 5;
+    y = 5;
+    t = 5;
+}
+function f() {
+    newt = [];
+    a = newt;
+}
+g();

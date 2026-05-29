@@ -12,6 +12,7 @@
 #define execute_mul execute_arithmetic 
 #define execute_div execute_arithmetic 
 #define execute_mod execute_arithmetic 
+#define AVM_TABLE_HASHSIZE 211
 
 enum avm_memcell_t {
     number_m = 0,
@@ -25,9 +26,8 @@ enum avm_memcell_t {
 };
 typedef enum avm_memcell_t avm_memcell_t;
 
-struct avm_table{
-                        // to be checked
-};
+typedef struct avm_memcell avm_memcell;
+typedef struct avm_table_bucket avm_table_bucket;
 typedef struct avm_table avm_table;
 
 struct avm_memcell {
@@ -41,7 +41,28 @@ struct avm_memcell {
         char* libfuncVal;
     } data;    
 };
-typedef struct avm_memcell avm_memcell;
+
+struct avm_table_bucket{
+    avm_memcell key;
+    avm_memcell value;
+    struct avm_table_bucket* next;
+};
+
+struct avm_table{
+    unsigned refCounter;
+    avm_table_bucket * strIndexed[AVM_TABLE_HASHSIZE];
+    avm_table_bucket * numIndexed[AVM_TABLE_HASHSIZE];
+    //avm_table_bucket * boolIndexed[2];
+    //avm_table_bucket * userfuncIndexed[AVM_TABLE_HASHSIZE];
+    //avm_table_bucket * libfuncIndexed[AVM_TABLE_HASHSIZE];
+    //avm_table_bucket * tableIndexed[AVM_TABLE_HASHSIZE];
+    unsigned totalStr;
+    unsigned totalNum;
+    //unsigned totalBool;
+    //unsigned totalUserfunc;
+    //unsigned totalLibfunc;
+    //unsigned totalTable;
+};
 
 void avm_initstack(void);
 void resize_stack();
@@ -68,10 +89,28 @@ void execute_call(instruction *instr);
 void execute_pusharg(instruction* instr);
 void execute_funcenter(instruction* instr);
 void execute_funcexit(instruction* instr);
-void execute_nop(instruction * instr);
-
+void execute_newtable(instruction* instr);
+void execute_tablegetelem(instruction* instr);
+void execute_tablesetelem(instruction* instr);
+void execute_nop(instruction *);
 
 //---------------- extras  for vm_extras.c ---------------
+// heap
+unsigned hash_num(double num);
+unsigned hash_str(char* str);
+
+avm_table *avm_tablenew(void);
+void avm_tablebucketsinit(avm_table_bucket **p);
+
+avm_memcell *avm_tablegetelem(avm_table * t, avm_memcell * key);
+void avm_tablesetelem(avm_table * t, avm_memcell * key, avm_memcell * value);
+void avm_tableincrefcounter(avm_table *t);
+void avm_tabledecrefcounter(avm_table *t);
+
+void avm_tablebucketsdestroy(avm_table_bucket **p);
+void avm_tabledestroy(avm_table * t);
+//-----
+
 unsigned char number_tobool(avm_memcell *m);
 unsigned char string_tobool(avm_memcell *m);
 unsigned char bool_tobool(avm_memcell *m);
@@ -85,11 +124,12 @@ unsigned char avm_tobool(avm_memcell * m);
 
 unsigned char equalityDispatcher(avm_memcell* rv1, avm_memcell* rv2);
 
+char * avm_tostring(avm_memcell *m);
 void avm_stack_assign(avm_memcell *m, avm_memcell *arg);
 
 void read_binary_file(char *exeName);
 const char* vmopcode_to_string(vmopcode op);
 void print_arg(FILE* f, vmarg* arg);
 void print_constants(FILE* f);
-
+void debug_printing(unsigned pc, unsigned top, unsigned topsp, unsigned totalActuals, avm_memcell* stack);
 #endif
