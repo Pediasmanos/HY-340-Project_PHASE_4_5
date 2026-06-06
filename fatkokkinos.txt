@@ -341,6 +341,7 @@ a[1] = nil;
 //array = [{true: 10}];   // SEG FAULT          OPOTE MALLON h STR HASH
 
 //if(array["STR"] == 10) y>w;
+/*
 function g(){
     t = [5, "keke", true, 1];
     x = t;
@@ -356,4 +357,45 @@ function f() {
     newt = [];
     a = newt;
 }
-g();
+g();*/
+
+j = true;
+
+print(1);
+print(1.5235);
+print(j);
+t = [4, "keke", j, 1, 5, 5, 81];
+
+
+krok = 5;
+print(krok);
+
+
+abdul = [{7: "kokKinos"},{2: 7}];
+print("hello ",6);
+print(t);
+print(abdul);
+//av;
+/*
+abcde;
+print(t);
+x;
+y;
+z;
+f;
+z = abdul;
+a;
+b;
+c;
+d =  [{"y": "kokKinos"},{2: 7}];
+
+print(d);*/
+
+function vlatas(){
+    str = "hello!";
+    return str;
+}
+f = nil;
+print(print);
+print(f);
+print(vlatas);

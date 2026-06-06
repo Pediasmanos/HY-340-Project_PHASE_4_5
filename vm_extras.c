@@ -117,10 +117,165 @@ char * avm_tostring(avm_memcell *m){
             }
             strcpy(s, m->data.strVal);
             return s;
-        //case bool_m:
-        //case table_m:                                                         <=============================
-        //case userfunc_m:
-        //case libfunc_m:
+        case bool_m:
+            s = malloc(6 * sizeof(char));
+            if (s == NULL) {
+                fprintf(stderr, "avm to string malloc failed\n");
+                exit(1);
+            }
+            if (m->data.boolVal) {
+                strcpy(s, "true");
+            } else {
+                strcpy(s, "false");
+            }
+            return s;
+        case table_m:
+            int simpleArray = 1;
+            int i = 0;
+            avm_table_bucket *temp = m->data.tableVal->allHead;
+            if(m->data.tableVal->totalStr == 0){
+                while(temp){
+                    if (temp->value.type == nil_m) {
+                        temp = temp->nextAll;
+                        continue;
+                    }
+                    if(temp->key.data.numVal != i){
+                        simpleArray = 0;
+                        break;
+                    }
+                    temp = temp->nextAll;
+                    i++;
+                }
+            }else{
+                simpleArray = 0;
+            }
+            if(simpleArray){
+                char* tempStr;
+                temp = m->data.tableVal->allHead;
+                s = malloc(3 * sizeof(char));
+                if (s == NULL) exit(1);
+                strcpy(s, "[ ");
+                while(temp){
+                    if (temp->value.type == nil_m) {
+                        temp = temp->nextAll;
+                        continue;
+                    }
+                    tempStr = avm_tostring(&temp->value);
+                    int newLen = strlen(s) + strlen(tempStr) + 3; 
+                    s = realloc(s, newLen * sizeof(char));
+                    if (s == NULL) {
+                        fprintf(stderr, "avm to string realloc failed\n");
+                        exit(1);
+                    }         
+                    if (temp != m->data.tableVal->allHead) {
+                        strcat(s, ", ");
+                    }
+                    strcat(s, tempStr);
+                    free(tempStr);
+                    temp = temp->nextAll;
+                }
+                int finalLen = strlen(s) + 3;
+                s = realloc(s, finalLen * sizeof(char));
+                if (s == NULL) {
+                    fprintf(stderr, "avm to string realloc failed\n");
+                    exit(1);
+                }
+                strcat(s, " ]");
+            }else{
+                char* tempStr;
+                temp = m->data.tableVal->allHead;
+                s = malloc(3 * sizeof(char));
+                if (s == NULL) exit(1);
+                strcpy(s, "[ ");
+                while(temp){
+                    if (temp->value.type == nil_m) {
+                        temp = temp->nextAll;
+                        continue;
+                    }
+                    char *bucket = malloc(3 * sizeof(char));
+                    if (bucket == NULL) {
+                        fprintf(stderr, "avm to string malloc failed\n");
+                        exit(1);
+                    }
+                    strcpy(bucket, "{ ");
+                    tempStr = avm_tostring(&temp->key);
+                    int newLen = strlen(bucket) + strlen(tempStr) + 4;
+                    bucket = realloc(bucket, newLen * sizeof(char));
+                    if (bucket == NULL) {
+                        fprintf(stderr, "avm to string realloc failed\n");
+                        exit(1);
+                    }
+                    strcat(bucket, tempStr);
+                    free(tempStr);
+                    strcat(bucket, " : ");
+                    tempStr = avm_tostring(&temp->value);
+                    newLen = strlen(bucket) + strlen(tempStr) + 3;
+                    bucket = realloc(bucket, newLen * sizeof(char));
+                    if (bucket == NULL) {
+                        fprintf(stderr, "avm to string realloc failed\n");
+                        exit(1);
+                    }
+                    strcat(bucket, tempStr);
+                    free(tempStr);
+                    strcat(bucket, " }");
+                    
+                    newLen = strlen(s) + strlen(bucket) + 3;
+                    s = realloc(s, newLen * sizeof(char));
+                    if (s == NULL) {
+                        fprintf(stderr, "avm to string realloc failed\n");
+                        exit(1);            
+                    }
+                    if (temp != m->data.tableVal->allHead) {
+                        strcat(s, ", ");
+                    }
+                    strcat(s, bucket);
+                    free(bucket);
+                    temp = temp->nextAll;
+                     
+                }
+                int finalLen = strlen(s) + 3;
+                s = realloc(s, finalLen * sizeof(char));
+                if (s == NULL) {
+                    fprintf(stderr, "avm to string realloc failed\n");
+                    exit(1);
+                }
+                strcat(s, " ]");                
+            }
+            return s;
+        case userfunc_m:
+            len = snprintf(NULL, 0, "user function -> %u", userFuncs[m->data.funcVal].address);
+            s = malloc(len * sizeof(char));
+            if(s == NULL){
+                fprintf(stderr, "avm to string malloc failed\n");
+                exit(1);
+            }
+            sprintf(s, "user function -> %u", userFuncs[m->data.funcVal].address);
+            return s;
+        case libfunc_m:
+            len = 19 + strlen(m->data.libfuncVal) + 1;
+            s = malloc(len * sizeof(char));
+            if (s == NULL) {
+                fprintf(stderr, "avm to string malloc failed\n");
+                exit(1);
+            }
+            snprintf(s, len, "library function '%s'", m->data.libfuncVal);
+            return s;
+        case nil_m:
+            s = malloc(4 * sizeof(char));
+            if (s == NULL) {
+                fprintf(stderr, "avm to string malloc failed\n");
+                exit(1);
+            }
+            strcpy(s, "nil");
+            return s;
+        case undef_m:
+            s = malloc(10);
+            if (s == NULL) {
+                fprintf(stderr, "avm to string malloc failed\n");
+                exit(1);
+            }
+            strcpy(s, "undefined");
+            return s;
         default: assert(0);
     } 
 }
@@ -174,6 +329,8 @@ avm_table *avm_tablenew(void){
     t->refCounter = 0;
     t->totalStr = 0;
     t->totalNum = 0;
+    t->allHead = NULL;
+    t->allTail = NULL;
     avm_tablebucketsinit(t->numIndexed);
     avm_tablebucketsinit(t->strIndexed);
     return t;
@@ -234,10 +391,10 @@ avm_memcell *avm_tablegetelem(avm_table * t, avm_memcell * key){
                 bucket = bucket->next;
             }
             return NULL;
-        case bool_m:
-        case userfunc_m://TODO
-        case libfunc_m://TODO
-        case table_m://TODO
+        case bool_m: // won't do (optional)
+        case userfunc_m: // won't do (optional)
+        case libfunc_m: // won't do (optional)
+        case table_m: // won't do (optional)
         default:
             assert(0);
     }
@@ -282,6 +439,14 @@ void avm_tablesetelem(avm_table * t, avm_memcell * key, avm_memcell * value){
                 new_bucket->next = t->numIndexed[index];
                 t->numIndexed[index] = new_bucket;
                 t->totalNum++;
+                new_bucket->nextAll = NULL;
+                if(t->allHead == NULL){
+                    t->allHead = new_bucket;
+                    t->allTail = new_bucket;
+                }else{
+                    t->allTail->nextAll = new_bucket;
+                    t->allTail = new_bucket;
+                }
             }
             break;
         case string_m:
@@ -313,12 +478,20 @@ void avm_tablesetelem(avm_table * t, avm_memcell * key, avm_memcell * value){
                 new_bucket->next = t->strIndexed[index];
                 t->strIndexed[index] = new_bucket;
                 t->totalStr++;
+                new_bucket->nextAll = NULL;
+                if(t->allHead == NULL){
+                    t->allHead = new_bucket;
+                    t->allTail = new_bucket;
+                }else{
+                    t->allTail->nextAll = new_bucket;
+                    t->allTail = new_bucket;
+                }
             }
             break;
-        case bool_m://TODO
-        case userfunc_m://TODO
-        case libfunc_m://TODO
-        case table_m://TODO
+        case bool_m:// won't do (optional)
+        case userfunc_m:// won't do (optional)
+        case libfunc_m:// won't do (optional)
+        case table_m:// won't do (optional)
         default:
             assert(0);
     }

@@ -131,7 +131,7 @@ unsigned consts_newstring(char* s) {
     }
     if (totalStringConsts >= stringCapacity) {
         unsigned newCapacity = stringCapacity * 2;
-        char **temp = realloc(stringConsts, newCapacity);
+        char **temp = realloc(stringConsts, newCapacity * sizeof(char *));
         if (temp == NULL) exit(1);
         stringConsts = temp;
         stringCapacity = newCapacity;
@@ -153,7 +153,7 @@ unsigned consts_newnumber(double n) {
     }
     if (totalNumConsts >= numCapacity) {
         unsigned newCapacity = numCapacity * 2;
-        double *temp = realloc(numConsts, newCapacity);
+        double *temp = realloc(numConsts, newCapacity * sizeof(double));
         if (temp == NULL) exit(1);
         numConsts = temp;
         numCapacity = newCapacity;
@@ -175,7 +175,7 @@ unsigned libfuncs_newused(char *s) {
     }
     if (totalNamedLibfuncs >= libCapacity) {
         unsigned newCapacity = libCapacity * 2;
-        char **temp = realloc(namedLibfuncs, newCapacity);
+        char **temp = realloc(namedLibfuncs, newCapacity * sizeof(char *));
         if (temp == NULL) exit(1);
         namedLibfuncs = temp;
         libCapacity = newCapacity;
@@ -197,7 +197,7 @@ unsigned userfuncs_newfunc(symbol_table_entry *e) {
     }
     if (totalUserFuncs >= userCapacity) {
         unsigned newCapacity = userCapacity * 2;
-        userfunc *temp = realloc(userFuncs, newCapacity);
+        userfunc *temp = realloc(userFuncs, newCapacity * sizeof(userfunc));
         if (temp == NULL) exit(1);
         userFuncs = temp;
         userCapacity = newCapacity;

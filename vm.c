@@ -401,7 +401,7 @@ void execute_call(instruction *instr) {
         assert(pc < totalInstructions);
         assert(code[pc].opcode == funcenter_v);
     } else {
-        //TODO library function
+        avm_calllibfunc(arg->data.libfuncVal);
     }
 }   
 
@@ -429,7 +429,7 @@ void execute_funcexit(instruction*){
     pc = stack[topsp - 3].data.numVal;
     topsp = stack[topsp - 1].data.numVal;
     //clear
-    while (oldTop-- >= top) {
+    while (oldTop-- > top) {
         avm_memcellclear(&stack[oldTop]);       //oldTop, is actually "new" top, of last function enter
     }
 }

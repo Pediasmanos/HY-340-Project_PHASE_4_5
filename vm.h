@@ -46,12 +46,16 @@ struct avm_table_bucket{
     avm_memcell key;
     avm_memcell value;
     struct avm_table_bucket* next;
+    struct avm_table_bucket* nextAll;
 };
 
 struct avm_table{
     unsigned refCounter;
     avm_table_bucket * strIndexed[AVM_TABLE_HASHSIZE];
     avm_table_bucket * numIndexed[AVM_TABLE_HASHSIZE];
+    avm_table_bucket * allHead;
+    avm_table_bucket * allTail;
+
     //avm_table_bucket * boolIndexed[2];
     //avm_table_bucket * userfuncIndexed[AVM_TABLE_HASHSIZE];
     //avm_table_bucket * libfuncIndexed[AVM_TABLE_HASHSIZE];
@@ -132,4 +136,24 @@ const char* vmopcode_to_string(vmopcode op);
 void print_arg(FILE* f, vmarg* arg);
 void print_constants(FILE* f);
 void debug_printing(unsigned pc, unsigned top, unsigned topsp, unsigned totalActuals, avm_memcell* stack);
+
+
+/* For library functions*/ 
+typedef void (* library_func_t)(void);
+library_func_t avm_getlibraryfunc(char * id);
+void avm_calllibfunc(char * id);
+unsigned avm_totalactuals(void);
+avm_memcell* avm_getactual(unsigned i);
+void libfunc_print();
+void libfunc_input();
+void libfunc_objectmemberkeys();
+void libfunc_objecttotalmembers();
+void libfunc_objectcopy();
+void libfunc_totalarguments();
+void libfunc_argument();
+void libfunc_typeof();
+void libfunc_strtonum();
+void libfunc_sqrt();
+void libfunc_cos();
+void libfunc_sin();
 #endif
