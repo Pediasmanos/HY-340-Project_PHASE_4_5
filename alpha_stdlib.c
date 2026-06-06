@@ -4,6 +4,7 @@ extern unsigned char executionFinished;
 extern unsigned top;
 extern unsigned topsp;
 extern unsigned totalActuals;
+extern avm_memcell retval;
 
 extern avm_memcell *stack;
 
@@ -32,6 +33,7 @@ void libfunc_print() {
     if(n != 0){
         printf("\n");
     }
+    avm_memcellclear(&retval);
 }
 
 void libfunc_input() {
@@ -39,11 +41,62 @@ void libfunc_input() {
 }
 
 void libfunc_objectmemberkeys() {
+    unsigned n = avm_totalactuals();
+    if(n != 1){
+        fprintf(stderr, "AVM Runtime-error: one argument expected in 'objecttotalmembers'");
+        return;
+    }
+    avm_memcell* arg = avm_getactual(0);
+    if(arg->type != table_m){
+        fprintf(stderr, "AVM Runtime-error: argument of type 'table' expected in 'objecttotalmembers'");
+        return;
+    }
+    avm_table* t = arg->data.tableVal;
+    avm_table* new_table = avm_tablenew();
     
+    unsigned i = 0;
+    avm_table_bucket *tmp = t->allHead;
+    avm_memcell *temp_key = (avm_memcell*)malloc(sizeof(avm_memcell));
+    if(temp_key == NULL) exit(1);
+    avm_memcell *temp_value = (avm_memcell*)malloc(sizeof(avm_memcell)); // edw mpainei to key to array
+    if(temp_value == NULL) exit(1);
+    while (tmp) {
+        temp_key->type = number_m;
+        temp_key->data.numVal = i;
+        if (tmp->key.type == number_m) {
+            temp_value->type = number_m;
+            temp_value->data.numVal = tmp->key.data.numVal;
+        } else if (tmp->key.type == string_m) {
+            temp_value->type = string_m;
+            temp_value->data.strVal = tmp->key.data.strVal;
+        }
+        avm_tablesetelem(new_table, temp_key, temp_value);
+        tmp = tmp->nextAll;
+        i++;
+    }
+    free(temp_key);
+    free(temp_value);
+    avm_memcellclear(&retval);
+    retval.type = table_m;
+    retval.data.tableVal = new_table;
+    avm_tableincrefcounter(new_table);
 }
 
 void libfunc_objecttotalmembers() {
-
+    unsigned n = avm_totalactuals();
+    if(n != 1){
+        fprintf(stderr, "AVM Runtime-error: one argument expected in 'objecttotalmembers'");
+        return;
+    }
+    avm_memcell* arg = avm_getactual(0);
+    if(arg->type != table_m){
+        fprintf(stderr, "AVM Runtime-error: argument of type 'table' expected in 'objecttotalmembers'");
+        return;
+    }
+    int total = arg->data.tableVal->totalNum + arg->data.tableVal->totalStr - arg->data.tableVal->totalNil;
+    avm_memcellclear(&retval);
+    retval.type = number_m;
+    retval.data.numVal = total;
 }
 
 void libfunc_objectcopy() {

@@ -462,13 +462,14 @@ void execute_tablegetelem(instruction *instr) {
     avm_memcell * content = avm_tablegetelem(t->data.tableVal, i);
     if (content) {
         avm_stack_assign(lv, content);
-    } else {
+    }
+    /*else {
         char * is = avm_tostring(i);
         if(is != NULL){
             fprintf(stderr, "AVM runtime warning: no element with index %s found in table.\n", is);
             free(is);
         }
-    }
+    }*/
 }
 
 void execute_tablesetelem(instruction *instr) {

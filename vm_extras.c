@@ -135,10 +135,10 @@ char * avm_tostring(avm_memcell *m){
             avm_table_bucket *temp = m->data.tableVal->allHead;
             if(m->data.tableVal->totalStr == 0){
                 while(temp){
-                    if (temp->value.type == nil_m) {
+                    /*if (temp->value.type == nil_m) {
                         temp = temp->nextAll;
                         continue;
-                    }
+                    }*/
                     if(temp->key.data.numVal != i){
                         simpleArray = 0;
                         break;
@@ -156,10 +156,10 @@ char * avm_tostring(avm_memcell *m){
                 if (s == NULL) exit(1);
                 strcpy(s, "[ ");
                 while(temp){
-                    if (temp->value.type == nil_m) {
-                        temp = temp->nextAll;
-                        continue;
-                    }
+                    //if (temp->value.type == nil_m) {
+                       // temp = temp->nextAll;
+                       // continue;
+                    //}
                     tempStr = avm_tostring(&temp->value);
                     int newLen = strlen(s) + strlen(tempStr) + 3; 
                     s = realloc(s, newLen * sizeof(char));
@@ -188,10 +188,10 @@ char * avm_tostring(avm_memcell *m){
                 if (s == NULL) exit(1);
                 strcpy(s, "[ ");
                 while(temp){
-                    if (temp->value.type == nil_m) {
-                        temp = temp->nextAll;
-                        continue;
-                    }
+                    //if (temp->value.type == nil_m) {
+                        //temp = temp->nextAll;
+                        //continue;
+                    //}
                     char *bucket = malloc(3 * sizeof(char));
                     if (bucket == NULL) {
                         fprintf(stderr, "avm to string malloc failed\n");
@@ -329,10 +329,12 @@ avm_table *avm_tablenew(void){
     t->refCounter = 0;
     t->totalStr = 0;
     t->totalNum = 0;
+    t->totalNil = 0;
     t->allHead = NULL;
     t->allTail = NULL;
     avm_tablebucketsinit(t->numIndexed);
     avm_tablebucketsinit(t->strIndexed);
+    //printf("New table\n");
     return t;
 }
 
@@ -360,6 +362,7 @@ void avm_tabledestroy(avm_table * t){
     avm_tablebucketsdestroy(t->numIndexed);
     avm_tablebucketsdestroy(t->strIndexed);
     free(t);
+    //printf("Table destroyed\n");
 }
 
 avm_memcell *avm_tablegetelem(avm_table * t, avm_memcell * key){
@@ -420,15 +423,18 @@ void avm_tablesetelem(avm_table * t, avm_memcell * key, avm_memcell * value){
                 if (bucket->value.type == table_m) {
                     avm_tabledecrefcounter(bucket->value.data.tableVal);
                 }
-                if(value->type == nil_m){
+                if(value->type == nil_m && bucket->value.type != nil_m){
                     bucket->value.type = nil_m;
-                    t->totalNum--;
+                    t->totalNil++;
                     return;
+                }
+                if(bucket->value.type == nil_m && value->type != nil_m){
+                    t->totalNil--;
                 }
                 avm_stack_assign(&bucket->value, value);
             }else{
                 if(value->type == nil_m){
-                    return;
+                    t->totalNil++;
                 }
                 avm_table_bucket *new_bucket = (avm_table_bucket *)malloc(sizeof(avm_table_bucket));
                 if(new_bucket == NULL) exit(1);
@@ -459,15 +465,18 @@ void avm_tablesetelem(avm_table * t, avm_memcell * key, avm_memcell * value){
                 if (bucket->value.type == table_m) {
                     avm_tabledecrefcounter(bucket->value.data.tableVal);
                 }
-                if(value->type == nil_m){
+                if(value->type == nil_m && bucket->value.type != nil_m){
                     bucket->value.type = nil_m;
-                    t->totalStr--;
+                    t->totalNil++;
                     return;
+                }
+                if(bucket->value.type == nil_m && value->type != nil_m){
+                    t->totalNil--;
                 }
                 avm_stack_assign(&bucket->value, value);
             }else{
                 if(value->type == nil_m){
-                    return;
+                    t->totalNil++;
                 }
                 avm_table_bucket *new_bucket = (avm_table_bucket *)malloc(sizeof(avm_table_bucket));
                 if(new_bucket == NULL) exit(1);
@@ -499,11 +508,13 @@ void avm_tablesetelem(avm_table * t, avm_memcell * key, avm_memcell * value){
 
 void avm_tableincrefcounter(avm_table *t) {
     (t->refCounter)++;
+    //printf("Table ref counter increased to %u\n", t->refCounter);
 }
 
 void avm_tabledecrefcounter(avm_table *t) {
     assert(t->refCounter > 0);
     t->refCounter--;
+    //printf("Table ref counter decreased to %u\n", t->refCounter);
     if (t->refCounter == 0) {
         avm_tabledestroy(t);
     }

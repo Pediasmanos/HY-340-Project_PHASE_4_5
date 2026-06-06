@@ -357,7 +357,7 @@ function f() {
     newt = [];
     a = newt;
 }
-g();*/
+g();
 
 j = true;
 
@@ -374,7 +374,7 @@ print(krok);
 abdul = [{7: "kokKinos"},{2: 7}];
 print("hello ",6);
 print(t);
-print(abdul);
+print(abdul);*/
 //av;
 /*
 abcde;
@@ -390,7 +390,7 @@ c;
 d =  [{"y": "kokKinos"},{2: 7}];
 
 print(d);*/
-
+/*
 function vlatas(){
     str = "hello!";
     return str;
@@ -398,4 +398,78 @@ function vlatas(){
 f = nil;
 print(print);
 print(f);
-print(vlatas);
+print(vlatas);*/
+/*
+value = false;
+foo = nil;
+t = [ { "foo" : 32 }, { "lala" : [ "inner", value, foo, 3.14 ] } ];
+print("the contents of t are - ", t);
+print(foo);
+print(t["lala"][2]);
+
+z = ["krokos"];
+z[0] = nil;
+
+print(z[0]);
+
+array1 = [nil,12,"foo",5,"lala" , nil];
+array1[1] = nil;
+print(array1);
+
+array2 = [{"str1": nil},{228: foo},{"str3": "HELLLOOO"}];
+print(array2);
+array2["str3"] = nil;
+print(array2);
+print("\n\n\n\n");
+array3 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+print(array3[50]);
+
+for (i = 0; i < 1; i++) {
+    array3[i] = nil;
+}
+
+
+print(array3, "     auko");
+
+array4 = [5];
+array4[0] = nil;
+print(array4[0]);
+print(array4);
+
+t = [];
+
+
+print("\n\n\n\n");
+print(t);
+print(objecttotalmembers(t));
+
+t[0] = nil;
+print(t);
+*/
+/*
+function a() {
+    //g = [5, 4, 20];
+    t = [ { "foo" : 34 }, { "lala" : [ 3, 4, 5 ] }, { 16 : [ 3, 4, 5 ] }, {"SLATAS_VEX": 69} ]; 
+    //print("========================");
+    //print("\n", objecttotalmembers(g), "\n");
+    //print(g);
+    //print("========================");
+    //print("\n", objecttotalmembers(t), "\n");
+    //print(t); 
+    //print("========================");
+    print(objectmemberkeys(t));
+    
+
+    //print(objectmemberkeys(x));
+    //print("hello");
+    print(t);
+}
+
+a();*/
+
+arr = [67];
+arr[0] = nil;
+arr[0] = nil;
+arr[0] = 69;
+
+print(objecttotalmembers(arr));

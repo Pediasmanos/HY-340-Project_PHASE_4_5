@@ -66,6 +66,7 @@ struct avm_table{
     //unsigned totalUserfunc;
     //unsigned totalLibfunc;
     //unsigned totalTable;
+    unsigned totalNil;
 };
 
 void avm_initstack(void);
