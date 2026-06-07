@@ -466,10 +466,21 @@ function a() {
 }
 
 a();*/
-
+/*
 arr = [67];
 arr[0] = nil;
 arr[0] = nil;
 arr[0] = 69;
 
-print(objecttotalmembers(arr));
+print(objecttotalmembers(arr));*/
+
+x = sin(270);
+
+print("\n\n", x);
+
+
+t = [ { "foo" : 32 }, { "lala" : [ "inner", value, foo, 3.14 ] } ];
+print(t);
+
+root = sqrt("l");
+print("\n",root);

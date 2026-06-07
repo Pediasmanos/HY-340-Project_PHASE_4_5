@@ -8,6 +8,8 @@ extern avm_memcell retval;
 
 extern avm_memcell *stack;
 
+#define PI 3.14159265358979323846
+
 library_func_t library_func_t_array[] = {
     libfunc_print,
     libfunc_input,
@@ -43,12 +45,14 @@ void libfunc_input() {
 void libfunc_objectmemberkeys() {
     unsigned n = avm_totalactuals();
     if(n != 1){
-        fprintf(stderr, "AVM Runtime-error: one argument expected in 'objecttotalmembers'");
+        fprintf(stderr, "AVM Runtime-error: one argument expected in 'objectmemberkeys'\n");
+        executionFinished = 1;
         return;
     }
     avm_memcell* arg = avm_getactual(0);
     if(arg->type != table_m){
-        fprintf(stderr, "AVM Runtime-error: argument of type 'table' expected in 'objecttotalmembers'");
+        fprintf(stderr, "AVM Runtime-error: argument of type 'table' expected in 'objectmemberkeys'\n");
+        executionFinished = 1;
         return;
     }
     avm_table* t = arg->data.tableVal;
@@ -85,12 +89,14 @@ void libfunc_objectmemberkeys() {
 void libfunc_objecttotalmembers() {
     unsigned n = avm_totalactuals();
     if(n != 1){
-        fprintf(stderr, "AVM Runtime-error: one argument expected in 'objecttotalmembers'");
+        fprintf(stderr, "AVM Runtime-error: one argument expected in 'objecttotalmembers'\n");
+        executionFinished = 1;
         return;
     }
     avm_memcell* arg = avm_getactual(0);
     if(arg->type != table_m){
-        fprintf(stderr, "AVM Runtime-error: argument of type 'table' expected in 'objecttotalmembers'");
+        fprintf(stderr, "AVM Runtime-error: argument of type 'table' expected in 'objecttotalmembers'\n");
+        executionFinished = 1;
         return;
     }
     int total = arg->data.tableVal->totalNum + arg->data.tableVal->totalStr - arg->data.tableVal->totalNil;
@@ -120,15 +126,67 @@ void libfunc_strtonum() {
 }
 
 void libfunc_sqrt() {
-
+    unsigned n = avm_totalactuals();
+    if(n != 1){
+        fprintf(stderr, "AVM Runtime-error: one argument expected in 'sqrt'\n");
+        executionFinished = 1;
+        return;
+    }
+    avm_memcell* arg = avm_getactual(0);
+    if(arg->type != number_m){
+        fprintf(stderr, "AVM Runtime-error: argument of type 'number' expected in 'sqrt'\n");
+        executionFinished = 1;
+        return;
+    }
+    if(arg->data.numVal < 0){
+        avm_memcellclear(&retval);
+        retval.type = nil_m;
+        return;
+    }
+    double result = sqrt(arg->data.numVal);
+    avm_memcellclear(&retval);
+    retval.type = number_m;
+    retval.data.numVal = result;
 }
 
 void libfunc_cos() {
-
+    unsigned n = avm_totalactuals();
+    if(n != 1){
+        fprintf(stderr, "AVM Runtime-error: one argument expected in 'cos'\n");
+        executionFinished = 1;
+        return;
+    }
+    avm_memcell* arg = avm_getactual(0);
+    if(arg->type != number_m){
+        fprintf(stderr, "AVM Runtime-error: argument of type 'number' expected in 'cos'\n");
+        executionFinished = 1;
+        return;
+    }
+    double rad = arg->data.numVal * PI / 180.0;
+    double result = cos(rad);
+    avm_memcellclear(&retval);
+    retval.type = number_m;
+    retval.data.numVal = result;
 }
 
 void libfunc_sin() {
-
+    unsigned n = avm_totalactuals();
+    if(n != 1){
+        fprintf(stderr, "AVM Runtime-error: one argument expected in 'sin'\n");
+        executionFinished = 1;
+        return;
+    }
+    avm_memcell* arg = avm_getactual(0);
+    if(arg->type != number_m){
+        fprintf(stderr, "AVM Runtime-error: argument of type 'number' expected in 'sin'\n");
+        executionFinished = 1;
+        return;
+    }
+    double rad = arg->data.numVal * PI / 180.0;
+    double result = sin(rad);
+    avm_memcellclear(&retval);
+    retval.type = number_m;
+    retval.data.numVal = result;
 }
 
 int get_libfunc_index(char * id){
@@ -179,7 +237,7 @@ library_func_t avm_getlibraryfunc(char * id){
 void avm_calllibfunc(char * id){
     library_func_t f = avm_getlibraryfunc(id);
     if(!f){
-        fprintf(stderr, "AVM Runtime-error: Unsupported library function '%s' called!", id);   // print
+        fprintf(stderr, "AVM Runtime-error: Unsupported library function '%s' called!\n", id);   // print
         exit(1);
     }
     topsp = top;
@@ -187,6 +245,9 @@ void avm_calllibfunc(char * id){
     (*f)();
     if(!executionFinished) {
         execute_funcexit((instruction*) 0);
+    }else{
+        //memory leak prevention
+        exit(1);
     }
 }
 

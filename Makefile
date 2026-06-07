@@ -13,7 +13,7 @@ vac: vac_files/al.c vac_files/parser.c vac_files/symtable.c vac_files/quad.c vac
 	$(CC) $(CFLAGS) vac_files/al.c vac_files/parser.c vac_files/symtable.c vac_files/quad.c vac_files/scopespace.c vac_files/t_code.c -o vac
 
 avm: vm.c vm.h vm_extras.c alpha_stdlib.c
-	$(CC) $(CFLAGS) vm.c vm_extras.c alpha_stdlib.c -o avm
+	$(CC) $(CFLAGS) vm.c vm_extras.c alpha_stdlib.c -o avm -lm
 
 clean:
 	rm -f vac_files/al.c vac_files/parser.c vac_files/parser.h vac quads.txt a.abc avm

@@ -100,13 +100,22 @@ char * avm_tostring(avm_memcell *m){
     char *s;
     switch(m->type) {
         case number_m:
-            len = snprintf(NULL, 0, "%g", m->data.numVal);
+            double intpart;
+            char *format = malloc(5);
+            if (format == NULL) exit(1);
+            if (modf(m->data.numVal, &intpart) == 0) {
+                strcpy(format, "%.0f");
+            } else {
+                strcpy(format, "%.3f");
+            }
+            len = snprintf(NULL, 0, format, m->data.numVal);
             s = malloc(len + 1);
             if(s == NULL){
                 fprintf(stderr, "avm to string malloc failed\n");
                 exit(1);
             }
-            sprintf(s, "%g", m->data.numVal);
+            sprintf(s, format, m->data.numVal);
+            free(format);
             return s;
         case string_m:
             len = strlen(m->data.strVal);
