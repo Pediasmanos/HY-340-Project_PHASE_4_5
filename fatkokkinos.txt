@@ -519,7 +519,7 @@ print(strtonum("bobby"));
 print(strtonum("159"));
 print(strtonum("1.4.6565"));
 print(strtonum("-1.46-565"));*/
-/*
+
 t =  [ "inner", value, foo, 3.14, [{"vlatas": 69}, {"pidia": 21}, {"krok": "9 inches ;)"}] ];
 //print("\n\n");
 p = objectcopy(t);
@@ -532,16 +532,28 @@ p[4] = nil;
 x = y = 5;
 p = "skata";
 t[4] = 9;
-t = "skata2";*/
-/*
+t = "skata2";
+
 if (input()) {
     print("correct");
 } else {
     print("wrong");
-}*/
+}
 
 
-while(typeof(x = input()) != typeof(5) ) {
+/*while(typeof(x = input()) != typeof(5) ) {
     print(x);
     print(typeof(x));
+}*/
+
+t = [5, 4, "mem", 10];
+objectmemberkeys(t);
+function f(a){
+    argument(0);
 }
+
+f(1);
+
+val = 0;
+t[f] = 5;
+print("adysgdad");

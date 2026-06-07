@@ -379,6 +379,7 @@ avm_memcell *avm_tablegetelem(avm_table * t, avm_memcell * key){
     assert(t !=NULL && key !=NULL);
     if(key->type != number_m && key->type != string_m){
         fprintf(stderr, "AVM runtime error: invalid key type for table access\n");
+        freeMemory();
         exit(1);
     }
     unsigned index = 0;
@@ -417,6 +418,7 @@ void avm_tablesetelem(avm_table * t, avm_memcell * key, avm_memcell * value){
     assert(t !=NULL && key !=NULL && value !=NULL);
     if(key->type != number_m && key->type != string_m){
         fprintf(stderr, "AVM runtime error: invalid key type for table access\n");
+        freeMemory();
         exit(1);
     }
 
@@ -647,6 +649,7 @@ void read_binary_file(char *exeName) {
         code[i].arg2.type = type;
         fread(&code[i].arg2.val, sizeof(unsigned), 1, f);
     }
+    fclose(f);
 }
 
 const char* vmopcode_to_string(vmopcode op){

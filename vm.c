@@ -220,6 +220,7 @@ double mul_impl(double x, double y) {
 double div_impl(double x, double y) {
     if (y == 0) {
         fprintf(stderr, "AVM runtime-error: division by zero\n");
+        freeMemory();
         exit(1);
     }
     return x / y;
@@ -227,7 +228,8 @@ double div_impl(double x, double y) {
 
 double mod_impl(double x, double y) {
     if (y == 0) {
-        fprintf(stderr, "AVM runtime-error: division by zero\n");
+        fprintf(stderr, "AVM runtime-error: modulo by zero\n");
+        freeMemory();
         exit(1);
     }
     return ((int) x) % ((int) y);
@@ -495,6 +497,37 @@ void execute_nop(instruction *) {
     return;  //nothing
 }
 
+void freeMemory(void) {
+    //numbers
+    free(numConsts);
+    //strings
+    for (unsigned i = 0; i < totalStringConsts; i++) {
+        free(stringConsts[i]);
+    }
+    free(stringConsts);
+    //library functions
+    for (unsigned i = 0; i < totalNamedLibfuncs; i++) {
+        free(namedLibfuncs[i]);
+    }
+    free(namedLibfuncs);
+    //user functions
+    for (unsigned i = 0; i < totalUserFuncs; i++) {
+        free(userFuncs[i].id);
+    }
+    free(userFuncs);
+    //instructions
+    free(code);
+    //registers
+    avm_memcellclear(&retval);
+    avm_memcellclear(&ax);
+    avm_memcellclear(&bx);
+    //stack
+    for (unsigned i = 0; i < stack_size; i++) {
+        avm_memcellclear(&stack[i]);
+    }
+    free(stack);
+}
+
 int main(int argc, char **argv) {
     if (argc != 2) {
         fprintf(stderr, "AVM error: no executable given\n");
@@ -507,5 +540,6 @@ int main(int argc, char **argv) {
     while (executionFinished == 0) {
         execute_cycle();
     }
+    freeMemory();
     return 0;
 }

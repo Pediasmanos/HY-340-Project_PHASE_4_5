@@ -421,9 +421,6 @@ void avm_calllibfunc(char * id){
     (*f)();
     if(!executionFinished) {
         execute_funcexit((instruction*) 0);
-    }else{
-        //memory leak prevention
-        exit(1);
     }
 }
 

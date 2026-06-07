@@ -141,6 +141,7 @@ void print_arg(FILE* f, vmarg* arg);
 void print_constants(FILE* f);
 void debug_printing(unsigned pc, unsigned top, unsigned topsp, unsigned totalActuals, avm_memcell* stack);
 
+void freeMemory(void);
 
 /* For library functions*/ 
 typedef void (* library_func_t)(void);
