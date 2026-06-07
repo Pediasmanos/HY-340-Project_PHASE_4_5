@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#include <errno.h>
 #include "vac_files/t_code.h"
 
 #define AVM_WIPEOUT(m) memset(&(m), 0, sizeof(m))

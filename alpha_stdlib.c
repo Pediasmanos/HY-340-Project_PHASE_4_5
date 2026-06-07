@@ -8,7 +8,20 @@ extern avm_memcell retval;
 
 extern avm_memcell *stack;
 
+extern unsigned programvarCount;
+
 #define PI 3.14159265358979323846
+
+char * types[] = {
+    "number",
+    "string",
+    "boolean",
+    "table",
+    "userfunction",
+    "libraryfunction",
+    "nil",
+    "undefined"
+};
 
 library_func_t library_func_t_array[] = {
     libfunc_print,
@@ -110,19 +123,92 @@ void libfunc_objectcopy() {
 }
 
 void libfunc_totalarguments() {
-
+    unsigned n = avm_totalactuals();
+    if(n != 0){
+        fprintf(stderr, "AVM Runtime-error: no arguments expected in 'totalarguments'\n");
+        executionFinished = 1;
+        return;
+    }
+    unsigned oldtopsp = stack[topsp - 1].data.numVal;
+    avm_memcellclear(&retval);
+    if(oldtopsp == programvarCount){
+        retval.type = nil_m;
+        return;
+    }
+    retval.type = number_m;
+    retval.data.numVal = stack[oldtopsp - 4].data.numVal;
 }
 
 void libfunc_argument() {
-
+    unsigned n = avm_totalactuals();
+    if(n != 1){
+        fprintf(stderr, "AVM Runtime-error: one argument expected in 'argument'\n");
+        executionFinished = 1;
+        return;
+    }
+    unsigned oldtopsp = stack[topsp - 1].data.numVal;
+    avm_memcellclear(&retval);
+    if(oldtopsp == programvarCount){
+        retval.type = nil_m;
+        return;
+    }
+    avm_memcell* arg = avm_getactual(0);
+    if(arg->type != number_m) {
+        fprintf(stderr, "AVM Runtime-error: argument of type 'number' expected in 'argument'\n");
+        executionFinished = 1;
+        return;
+    }
+    if(arg->data.numVal >= stack[oldtopsp - 4].data.numVal ){
+        fprintf(stderr,"AVM Runtime-error: there are not that many arguments in this function\n");
+        executionFinished = 1;
+        return;
+    }
+    avm_stack_assign(&retval, &stack[oldtopsp - 5 - (unsigned)arg->data.numVal]);
 }
 
 void libfunc_typeof() {
-
+    unsigned n = avm_totalactuals();
+    if(n != 1){
+        fprintf(stderr, "AVM Runtime-error: one argument expected in 'typeof'\n");
+        executionFinished = 1;
+        return;
+    }
+    avm_memcell* arg = avm_getactual(0);
+    assert(arg->type >= 0 && arg->type <= 7);
+    avm_memcellclear(&retval);
+    retval.type = string_m;
+    retval.data.strVal = types[arg->type];
 }
 
 void libfunc_strtonum() {
-
+    unsigned n = avm_totalactuals();
+    if(n != 1){
+        fprintf(stderr, "AVM Runtime-error: one argument expected in 'strtonum'\n");
+        executionFinished = 1;
+        return;
+    }
+    avm_memcell* arg = avm_getactual(0);
+    if(arg->type != string_m){
+        fprintf(stderr, "AVM Runtime-error: argument of type 'string' expected in 'strtonum'\n");
+        executionFinished = 1;
+        return; 
+    }
+    avm_memcellclear(&retval);
+    char *eptr = NULL;
+    errno = 0;
+    double result = strtod(arg->data.strVal, &eptr);
+    if(result == 0){
+        if (errno == ERANGE){
+            retval.type = nil_m;
+            return;
+        }
+    }
+    if(eptr == NULL || eptr == arg->data.strVal){
+        retval.type = nil_m;
+        return;
+    }
+    retval.type = number_m;
+    retval.data.numVal = result;
 }
 
 void libfunc_sqrt() {

@@ -482,5 +482,42 @@ print("\n\n", x);
 t = [ { "foo" : 32 }, { "lala" : [ "inner", value, foo, 3.14 ] } ];
 print(t);
 
-root = sqrt("l");
+root = sqrt(9);
 print("\n",root);
+
+print(typeof(t));
+print(typeof(root));
+print(typeof(oooogabuuga));
+print(typeof("vlatas"));
+print(typeof(t["foo"]));
+t["foo"] = nil;
+print(typeof(t["foo"]));
+print(t);
+print(typeof(t["lala"]));
+print(t["lala"]);
+print(typeof(print));
+print(totalarguments());
+print("\n\n");
+
+function a(k , f) {
+    print(totalarguments());
+    print(argument(1));
+}
+
+a(2, "str");
+print(argument("str"));
+
+objectcopy(t);
+
+str = "123sd";
+
+print(strtonum(str));
+print(strtonum("1.46565"));
+print(typeof(strtonum("1.46565")));
+print(strtonum("-1.46565"));
+print(strtonum("bobby"));
+print(strtonum("159"));
+print(strtonum("1.4.6565"));
+print(strtonum("-1.46-565"));
+
+
