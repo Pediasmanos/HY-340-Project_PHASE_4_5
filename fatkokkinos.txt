@@ -474,13 +474,13 @@ arr[0] = 69;
 
 print(objecttotalmembers(arr));*/
 
-x = sin(270);
+//x = sin(270);
 
-print("\n\n", x);
+//print("\n\n", x);
 
 
-t = [ { "foo" : 32 }, { "lala" : [ "inner", value, foo, 3.14 ] } ];
-print(t);
+//t = [ { "foo" : 32 }, { "lala" : [ "inner", value, foo, 3.14 ] } ];
+/*print(t);
 
 root = sqrt(9);
 print("\n",root);
@@ -518,6 +518,30 @@ print(strtonum("-1.46565"));
 print(strtonum("bobby"));
 print(strtonum("159"));
 print(strtonum("1.4.6565"));
-print(strtonum("-1.46-565"));
+print(strtonum("-1.46-565"));*/
+/*
+t =  [ "inner", value, foo, 3.14, [{"vlatas": 69}, {"pidia": 21}, {"krok": "9 inches ;)"}] ];
+//print("\n\n");
+p = objectcopy(t);
+print(p);
+t[4] = nil;
+print(p);
+print(t);
+p[4] = nil;
+
+x = y = 5;
+p = "skata";
+t[4] = 9;
+t = "skata2";*/
+/*
+if (input()) {
+    print("correct");
+} else {
+    print("wrong");
+}*/
 
 
+while(typeof(x = input()) != typeof(5) ) {
+    print(x);
+    print(typeof(x));
+}

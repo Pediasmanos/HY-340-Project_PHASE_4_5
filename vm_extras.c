@@ -4,6 +4,7 @@ extern double* numConsts;
 extern unsigned totalNumConsts;
 extern char** stringConsts;
 extern unsigned totalStringConsts;
+extern unsigned stringCapacity;
 extern char** namedLibfuncs;
 extern unsigned totalNamedLibfuncs;
 extern userfunc* userFuncs;
@@ -528,6 +529,28 @@ void avm_tabledecrefcounter(avm_table *t) {
         avm_tabledestroy(t);
     }
 }
+/* for string capacity, for input libfunc, so string inputs can be stored in string constants*/
+char *newStringConst(char* s) {
+    if (stringCapacity == 0) {
+        stringConsts = malloc(8 * sizeof(char *));
+        if (stringConsts == NULL) exit(1);
+        stringCapacity = 8;
+    }
+    if (totalStringConsts >= stringCapacity) {
+        unsigned newCapacity = stringCapacity * 2;
+        char **temp = realloc(stringConsts, newCapacity * sizeof(char *));
+        if (temp == NULL) exit(1);
+        stringConsts = temp;
+        stringCapacity = newCapacity;
+    }
+    for (unsigned i = 0; i < totalStringConsts; i++) {
+        if (strcmp(s, stringConsts[i]) == 0) {
+            return stringConsts[i];
+        }
+    }
+    stringConsts[totalStringConsts] = strdup(s);
+    return stringConsts[totalStringConsts++];
+}
 
 /*--------------------------- printing + binary file reading ---------------------------------------*/
 void read_binary_file(char *exeName) {
@@ -551,6 +574,7 @@ void read_binary_file(char *exeName) {
     if (totalStringConsts != 0) {
         stringConsts = malloc(totalStringConsts * sizeof(char *));
         if (stringConsts == NULL) exit(1);
+        stringCapacity = totalStringConsts;
     }
     for (unsigned i = 0; i < totalStringConsts; i++) {
         unsigned len = 0;
@@ -740,6 +764,12 @@ void print_constants(FILE* f){
 }
 
 void debug_printing(unsigned pc, unsigned top, unsigned topsp, unsigned totalActuals, avm_memcell* stack){
+    fprintf(stderr, "\n                                String Constants\n");
+    fprintf(stderr,"======================================================================================\n");
+    for (unsigned i = 0; i < totalStringConsts; i++) {
+        fprintf(stderr, "%u: %s\n", i, stringConsts[i]);
+    }
+    fprintf(stderr,"======================================================================================\n");
     fprintf(stderr, "=======================================================\n");
     fprintf(stderr, "PC: %u\n", pc);
     fprintf(stderr, "Current instruction: %s\n", vmopcode_to_string(code[pc].opcode));

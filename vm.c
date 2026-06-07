@@ -6,6 +6,7 @@ double* numConsts = NULL;
 unsigned totalNumConsts = 0;
 char** stringConsts = NULL;
 unsigned totalStringConsts = 0;
+unsigned stringCapacity = 0;
 char** namedLibfuncs = NULL;
 unsigned totalNamedLibfuncs = 0;
 userfunc* userFuncs = NULL;
@@ -31,7 +32,7 @@ unsigned totalActuals = 0;
 
 
 /* extern section*/
-extern char** typeStrings;
+extern char* typeStrings[];
 /*---------------*/
 
 void avm_initstack(void){
@@ -253,7 +254,8 @@ void execute_jeq(instruction * instr){
     assert(instr->result.type == label_a);
     avm_memcell * rv1 = avm_translate_operand(&instr->arg1, &ax);
     avm_memcell * rv2 = avm_translate_operand(&instr->arg2, &bx);
-
+    assert(rv1 && rv2);
+    
     unsigned char result = 0;
     if(rv1->type == undef_m || rv2->type == undef_m){
         fprintf(stderr, "AVM runtime error: undefined, in comparison (==).\n");
@@ -279,6 +281,7 @@ void execute_jne(instruction * instr){
     assert(instr->result.type == label_a);
     avm_memcell *rv1 = avm_translate_operand(&instr->arg1, &ax);
     avm_memcell *rv2 = avm_translate_operand(&instr->arg2, &bx);
+    assert(rv1 && rv2);
 
     unsigned char result = 0;
     if (rv1->type == undef_m || rv2->type == undef_m) {

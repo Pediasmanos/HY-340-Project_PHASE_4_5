@@ -134,6 +134,7 @@ unsigned char equalityDispatcher(avm_memcell* rv1, avm_memcell* rv2);
 char * avm_tostring(avm_memcell *m);
 void avm_stack_assign(avm_memcell *m, avm_memcell *arg);
 
+char *newStringConst(char* s);
 void read_binary_file(char *exeName);
 const char* vmopcode_to_string(vmopcode op);
 void print_arg(FILE* f, vmarg* arg);

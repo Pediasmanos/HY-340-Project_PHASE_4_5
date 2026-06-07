@@ -1,4 +1,5 @@
 #include "vm.h"
+#include <unistd.h>
 
 extern unsigned char executionFinished;
 extern unsigned top;
@@ -11,6 +12,8 @@ extern avm_memcell *stack;
 extern unsigned programvarCount;
 
 #define PI 3.14159265358979323846
+
+char input_buffer[1024];
 
 char * types[] = {
     "number",
@@ -52,8 +55,62 @@ void libfunc_print() {
 }
 
 void libfunc_input() {
+    unsigned n = avm_totalactuals();
+    if(n != 0){
+        fprintf(stderr, "AVM Runtime-error: no argument expected in 'input'\n");
+        executionFinished = 1;
+        return;
+    }
+    avm_memcellclear(&retval);
     
+    ssize_t bytes_read = 0;
+    bytes_read = read(STDIN_FILENO, input_buffer, sizeof(input_buffer) - 1);
+    if (bytes_read < 0) {
+        fprintf(stderr, "AVM Runtime-error: input read failed\n");
+        executionFinished = 1;
+        return;
+    }
+
+    input_buffer[bytes_read ] = '\0';
+
+    size_t len = strlen(input_buffer);
+    if (len > 0 && input_buffer[len - 1] == '\n') {
+        input_buffer[len - 1] = '\0';
+    }
+
+    if(strcmp(input_buffer,"true") == 0){
+        retval.type = bool_m;
+        retval.data.boolVal = 1;
+        return;
+    }
+    if(strcmp(input_buffer,"false") == 0){
+        retval.type = bool_m;
+        retval.data.boolVal = 0;
+        return;
+    }
+    if (strcmp(input_buffer, "nil") == 0) {
+        retval.type = nil_m;
+        return;
+    }
+
+    char * eptr = NULL;
+    errno = 0;
+    double result = strtod(input_buffer, &eptr);
+    if(result == 0){
+        if (errno == ERANGE){
+            executionFinished = 1;
+            return;
+        }
+    }
+    if (eptr != input_buffer && *eptr == '\0' ){
+        retval.type = number_m;
+        retval.data.numVal = result;
+        return;
+    }
+    retval.type = string_m;
+    retval.data.strVal = newStringConst(input_buffer);
 }
+    
 
 void libfunc_objectmemberkeys() {
     unsigned n = avm_totalactuals();
@@ -119,7 +176,40 @@ void libfunc_objecttotalmembers() {
 }
 
 void libfunc_objectcopy() {
+    unsigned n = avm_totalactuals();
+    if(n != 1){
+        fprintf(stderr, "AVM Runtime-error: one arguments expected in 'objectcopy'\n");
+        executionFinished = 1;
+        return;
+    }
+    avm_memcell* arg = avm_getactual(0);
+    if(arg->type != table_m){
+        fprintf(stderr, "AVM Runtime-error: argument of type 'table' expected in 'objectcopy'\n");
+        executionFinished = 1;
+        return; 
+    }
+    avm_table* t = arg->data.tableVal;
+    avm_table* new_table = avm_tablenew();
 
+    avm_table_bucket *tmp = t->allHead;
+    avm_memcell *temp_key = (avm_memcell*)malloc(sizeof(avm_memcell));
+    if(temp_key == NULL) exit(1);
+    avm_memcell *temp_value = (avm_memcell*)malloc(sizeof(avm_memcell)); // edw mpainei to key to array
+    if(temp_value == NULL) exit(1);
+    while (tmp) {
+        avm_stack_assign(temp_key, &tmp->key);
+        avm_stack_assign(temp_value, &tmp->value);
+        avm_tablesetelem(new_table, temp_key, temp_value);
+        tmp = tmp->nextAll;
+    }
+    avm_memcellclear(temp_key);
+    avm_memcellclear(temp_value);
+    free(temp_key);
+    free(temp_value);
+    avm_memcellclear(&retval);
+    retval.type = table_m;
+    retval.data.tableVal = new_table;
+    avm_tableincrefcounter(new_table);
 }
 
 void libfunc_totalarguments() {
