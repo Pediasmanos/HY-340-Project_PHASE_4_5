@@ -9,7 +9,7 @@
 symbol_table_entry **hash_table;
 symbol_table_entry **scope_heads;
 symbol_table_entry **scope_tails;
-int headsNum = 5;
+int headsNum = 1024;
 
 char* library_functions[] = {"print", "input", "objectmemberkeys", "objecttotalmembers", "objectcopy", "totalarguments", "argument",
 "typeof", "strtonum", "sqrt", "cos", "sin", NULL};
