@@ -16,5 +16,5 @@ avm: vm.c vm.h vm_extras.c alpha_stdlib.c
 	$(CC) $(CFLAGS) vm.c vm_extras.c alpha_stdlib.c -o avm -lm
 
 clean:
-	rm -f vac_files/al.c vac_files/parser.c vac_files/parser.h vac quads.txt a.abc avm
+	rm -f vac_files/al.c vac_files/parser.c vac_files/parser.h vac quads.txt a.abc avm vaclogs.txt
 

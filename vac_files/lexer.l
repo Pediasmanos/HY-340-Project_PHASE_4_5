@@ -278,7 +278,7 @@ new_line      \n
 }
 
 <STRING_STATE>\\[^nt\\"] {
-    fprintf(yyout, "Warning: invalid escape character \\%c in string at line %d\n", yytext[1], string_line);
+    fprintf(stderr, "Warning: invalid escape character \\%c in string at line %d\n", yytext[1], string_line);
     if(strlen(string) + 3 > string_size){
         string_size *= 2;
         string = realloc(string, string_size);
@@ -304,12 +304,12 @@ new_line      \n
 
 <STRING_STATE><<EOF>> {
     //print_all_tokens(yyout, head);
-    fprintf(yyout, "\n\nError: unterminated string started at line %d\n", string_line);
+    fprintf(stderr, "Error: unterminated string started at line %d\n", string_line);
     free(string);
     string = NULL;
     string_size = 0;
     free_all_tokens(head);
-    print_errors(error_head, yyout);
+    print_errors(error_head, stderr);
     free_errors(error_head);
     print_symtable(yyout);
     exit(1);
@@ -370,13 +370,13 @@ new_line      \n
         //print_all_tokens(yyout, head);
         while(comments_head != NULL){
             comments_t *tmp = comments_head;
-            fprintf(yyout, "\n\nError: unclosed block comment starting at line %d\n", comments_head->startln);
+            fprintf(stderr, "Error: unclosed block comment starting at line %d\n", comments_head->startln);
             comments_head = comments_head->next;
             free(tmp);
         }
     }
     free_all_tokens(head);
-    print_errors(error_head, yyout);
+    print_errors(error_head, stderr);
     free_errors(error_head);
     print_symtable(yyout);
     exit(1);
@@ -438,7 +438,7 @@ new_line      \n
 {new_line} {}
 
 . {
-    fprintf(yyout, "undefined input \"%s\" in line %d\n", yytext, yylineno);
+    fprintf(stderr, "undefined input \"%s\" in line %d\n", yytext, yylineno);
 }
 
 %%

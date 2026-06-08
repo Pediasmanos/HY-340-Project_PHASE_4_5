@@ -13,7 +13,8 @@ extern unsigned programvarCount;
 
 #define PI 3.14159265358979323846
 
-char input_buffer[1024];
+#define INPUT_BUF_SIZE 1024
+char input_buffer[INPUT_BUF_SIZE];
 
 char * types[] = {
     "number",
@@ -62,7 +63,7 @@ void libfunc_input() {
         return;
     }
     avm_memcellclear(&retval);
-    
+    clearInputBuffer();
     ssize_t bytes_read = 0;
     bytes_read = read(STDIN_FILENO, input_buffer, sizeof(input_buffer) - 1);
     if (bytes_read < 0) {
@@ -109,6 +110,7 @@ void libfunc_input() {
     }
     retval.type = string_m;
     retval.data.strVal = newStringConst(input_buffer);
+    clearInputBuffer();
 }
     
 
@@ -363,6 +365,10 @@ void libfunc_sin() {
     avm_memcellclear(&retval);
     retval.type = number_m;
     retval.data.numVal = result;
+}
+
+void clearInputBuffer() {
+    memset(input_buffer, 0, INPUT_BUF_SIZE);
 }
 
 int get_libfunc_index(char * id){

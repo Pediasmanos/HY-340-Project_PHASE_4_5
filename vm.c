@@ -382,7 +382,7 @@ void execute_jump(instruction * instr){
 void execute_call(instruction *instr) {
     avm_memcell *arg = avm_translate_operand(&instr->arg1, &ax);
     if(arg->type != userfunc_m && arg->type != libfunc_m){
-        fprintf(stderr, "call not with a function.\n");
+        fprintf(stderr, "AVM runtime error: attempted to call non-function\n");
         executionFinished = 1;
         return;
     }
@@ -535,7 +535,7 @@ int main(int argc, char **argv) {
     }
     char *exeName = argv[1];
     read_binary_file(exeName);
-    print_constants(stdout);
+    //print_constants(stdout);
     avm_initstack();
     while (executionFinished == 0) {
         execute_cycle();

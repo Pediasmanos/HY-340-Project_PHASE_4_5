@@ -520,32 +520,32 @@ print(strtonum("159"));
 print(strtonum("1.4.6565"));
 print(strtonum("-1.46-565"));*/
 
-t =  [ "inner", value, foo, 3.14, [{"vlatas": 69}, {"pidia": 21}, {"krok": "9 inches ;)"}] ];
+//t =  [ "inner", value, foo, 3.14, [{"vlatas": 69}, {"pidia": 21}, {"krok": "9 inches"}] ];
 //print("\n\n");
-p = objectcopy(t);
-print(p);
-t[4] = nil;
-print(p);
-print(t);
-p[4] = nil;
+//p = objectcopy(t);
+//print(p);
+//t[4] = nil;
+//print(p);
+//print(t);
+//p[4] = nil;
 
-x = y = 5;
-p = "skata";
-t[4] = 9;
-t = "skata2";
-
+//x = y = 5;
+//p = "skata";
+//t[4] = 9;
+//t = "skata2";
+/*
 if (input()) {
     print("correct");
 } else {
     print("wrong");
-}
+}*/
 
 
 /*while(typeof(x = input()) != typeof(5) ) {
     print(x);
     print(typeof(x));
 }*/
-
+/*
 t = [5, 4, "mem", 10];
 objectmemberkeys(t);
 function f(a){
@@ -556,4 +556,476 @@ f(1);
 
 val = 0;
 t[f] = 5;
-print("adysgdad");
+print("adysgdad");*/
+
+;
+
+/* global variables */
+
+x = 10;
+y = 20;
+z = x + y * 5;
+flag = true;
+nothing = nil;
+
+/* library functions */
+
+print(x);
+print(y);
+print(z);
+print(flag);
+print(nothing);
+
+//inputVar = input();
+inputVar = "keke";
+print(inputVar);
+print(typeof(inputVar));
+print(strtonum("123"));
+print(sqrt(25));
+print(cos(0));
+print(sin(0));
+
+::print(::typeof(::x));
+
+/* unary operators */
+
+a = -x;
+print(a);
+b = not flag;
+print(b);
+
+print(++x);
+print(x++);
+print(x);
+
+print(--y);
+print(y--);
+print(y);
+
+/* arithmetic */
+
+r1 = x + y;
+r2 = x - y;
+r3 = x * y;
+r4 = x / 2;
+r5 = x % 5;
+
+print(r1);
+print(r2);
+print(r3);
+print(r4);
+print(r5);
+print(r6);
+
+
+/* comparisons */
+
+c1 = x > y;
+c2 = x >= y;
+c3 = x < y;
+c4 = x <= y;
+c5 = x == y;
+c6 = x != y;
+
+print(c1);
+print(c2);
+print(c3);
+print(c4);
+print(c5);
+print(c6);
+
+
+/* logical */
+
+logic1 = c1 and c2;
+logic2 = c3 or c4;
+logic3 = not c5;
+
+print(logic1);
+print(logic2);
+print(logic3);
+
+
+/* simple block */
+
+{
+    local x = 100;
+    local y = 200;
+
+    print(x);
+    print(y);
+
+    {
+        local z = 300;
+        print(z);
+    }
+}
+
+
+/* if */
+
+if (x > 0)
+    print("positive");
+
+/* if else */
+
+if (x > y)
+    print("x bigger");
+else
+    print("y bigger");
+
+
+
+/* while */
+
+i = 0;
+
+while (i < 10)
+{
+    print(i);
+
+    if (i == 3)
+    {
+        i = i + 3;
+        continue;
+    }
+
+    if (i == 7)
+        break;
+
+    i = i + 1;
+}
+
+/* for */
+
+for (i = 0; i < 5; i++)
+{
+    print(i, "*");
+}
+
+/* array-like object */
+
+arr = [1,2,3,4,5];
+
+print(arr[0]);
+print(arr[1]);
+
+arr[2] = 999;
+print(arr);
+print("Keys: ", objectmemberkeys(arr));
+print("Total members: ", objecttotalmembers (arr));
+
+/* indexed object */
+
+person = [
+    { "name" : "john" },
+    { "age" : 25 },
+    { "height" : 180 }
+];
+
+print(person);
+print("Keys: ", objectmemberkeys(person));
+print("Total members: ", objecttotalmembers (person));
+
+person["age"] = nil;
+print(person);
+print("Keys: ", objectmemberkeys(person));
+print("Total members: ", objecttotalmembers (person));
+person["age"] = nil;
+person["age"] = nil;
+person["age"] = nil;
+person["age"] = nil;
+print("Keys: ", objectmemberkeys(person));
+print("Total members: ", objecttotalmembers (person));
+person[5] = nil;
+print(person);
+print("Keys: ", objectmemberkeys(person));
+print("Total members: ", objecttotalmembers (person));
+person["age"] = 30;
+print(person);
+print("Keys: ", objectmemberkeys(person));
+print("Total members: ", objecttotalmembers (person));
+person["age"] = 31;
+print(person);
+print("Keys: ", objectmemberkeys(person));
+print("Total members: ", objecttotalmembers (person));
+
+
+/* member access */
+
+obj = [];
+
+obj.name = "alpha";
+obj.value = 42;
+
+print(obj);
+print("Keys: ", objectmemberkeys(obj));
+print("Total members: ", objecttotalmembers (obj));
+
+print(obj.name);
+print(obj.value);
+
+/* nested member access */
+
+obj.inner = [];
+obj.inner.x = 10;
+
+print(obj.inner.x);
+
+print(obj);
+print("Keys: ", objectmemberkeys(obj));
+print("Total members: ", objecttotalmembers (obj));
+
+
+/* function definition */
+
+function add(a,b)
+{
+    return a + b;
+}
+
+result = add(10,20);
+
+print(result);
+
+/* recursive function */
+
+function factorial(n)
+{
+    if (n == 0)
+        return 1;
+    else
+        return n * factorial(n - 1);
+}
+
+print(factorial(5));
+
+/* anonymous function */
+
+sum = (
+    function(x,y)
+    {
+        return x + y;
+    }
+);
+
+print(sum(3,4));
+
+
+
+
+/* function returning function */
+
+function makeAdder(v)
+{
+    function inner(x)
+    {
+        return x + 5;
+    }
+
+    return inner;
+}
+
+f = makeAdder(100);
+
+print(f(5));
+
+/* function as expression */
+
+print(
+    (
+        function(a,b)
+        {
+            return a*b;
+        }
+    )(6,7)
+);
+
+/* method call syntax */
+
+function printValue(self)
+{
+    print(self.value);
+}
+
+table = [];
+table.value = 50;
+table.func = printValue;
+
+print(table);
+
+table..func();
+
+
+/* chained calls */
+
+print(add(1,2));
+print(add(add(1,2),add(3,4)));
+
+/* call[expr] */
+
+getTable = (
+    function()
+    {
+        return [10,20,30,40];
+    }
+);
+print("===========");
+print(getTable()[0]);
+print(getTable()[1]);
+print(getTable()[2]);
+
+/* lvalue[expr] */
+
+index = 3;
+print(getTable()[index]);
+
+/* object utilities */
+print(person);
+print(objectmemberkeys(person));
+print(objecttotalmembers(person));
+copyObj = objectcopy(person);
+print(copyObj);
+print(objectmemberkeys(copyObj));
+print(objecttotalmembers(copyObj));
+
+/* argument / totalarguments */
+
+function testArgs(a,b,c)
+{
+    print("=========");
+    print(totalarguments());
+    print(argument(0));
+    print(argument(1));
+    print(argument(2));
+    print("=========");
+    return nil;
+}
+
+testArgs(10,20,30);
+
+/* global access */
+
+globalValue = 500;
+
+function useGlobal()
+{
+    print(::globalValue);
+    return ::globalValue;
+}
+
+print(useGlobal());
+
+/* local keyword */
+
+function scopeTest()
+{
+    local x = 1000;
+    local y = 2000;
+
+    print(x);
+    print(y);
+
+    return x + y;
+}
+
+print(scopeTest());
+
+/* nested functions */
+
+function outer(a)
+{
+    function middle(b)
+    {
+        function inner(c)
+        {
+            return c;
+        }
+
+        return inner(b);
+    }
+
+    return middle(a);
+}
+
+print(outer(123));
+
+
+
+
+
+
+
+/* complex expression */
+
+exprTest =
+(
+    ((10 + 5) * 2 > 20)
+    and
+    ((3 * 4) != 15)
+)
+and
+not false;
+
+print(exprTest);
+
+
+
+
+
+
+/* empty block */
+
+{
+}
+
+/* empty statement */
+
+;
+
+/* return nil */
+
+function nothingFunc()
+{
+    return;
+}
+
+print(nothingFunc());
+
+
+/* deeply nested structures */
+
+complex =
+[
+    {
+        "numbers" :
+        [1,2,3]
+    },
+    {
+        "nested" :
+        [
+            { "a" : 1 },
+            { "b" : 2 }
+        ]
+    }
+];
+
+print(complex);
+
+/* library calls again */
+
+print(typeof(complex));
+print(objectmemberkeys(complex));
+print(objecttotalmembers(complex));
+
+print(typeof(complex["numbers"]));
+print(objectmemberkeys(complex["numbers"]));
+print(objecttotalmembers(complex["numbers"]));
+
+print(typeof(complex["nested"]));
+print(objectmemberkeys(complex["nested"]));
+print(objecttotalmembers(complex["nested"]));
+
+
+/* end */
+

@@ -149,6 +149,7 @@ library_func_t avm_getlibraryfunc(char * id);
 void avm_calllibfunc(char * id);
 unsigned avm_totalactuals(void);
 avm_memcell* avm_getactual(unsigned i);
+void clearInputBuffer();
 void libfunc_print();
 void libfunc_input();
 void libfunc_objectmemberkeys();

@@ -205,11 +205,13 @@ expr:
     assignexpr                                                                  {print_rules("assignexpr -> expr", yylineno, &prev_line, yyout); }
     | expr parser_PLUS expr                                                     {print_rules("expr + expr -> expr", yylineno, &prev_line, yyout);
         if (isArithExpr($1) && isArithExpr($3)) {
+            /*
             if ($1->type == constnum_e && $3->type == constnum_e) {
                 $$ = newexpr_constnum($1->numConst + $3->numConst);   
             } else {
                 $$ = newexpr(arithexpr_e);
-            }
+            }*/
+            $$ = newexpr(arithexpr_e);
             $$->sym = newtemp();
             emit(Q_ADD, $1, $3, $$, 0, yylineno);
         } else {
@@ -218,11 +220,13 @@ expr:
     }
     | expr parser_MINUS expr                                                    {print_rules("expr - expr -> expr", yylineno, &prev_line, yyout);
         if (isArithExpr($1) && isArithExpr($3)) {
+            /*
             if ($1->type == constnum_e && $3->type == constnum_e) {
                 $$ = newexpr_constnum($1->numConst - $3->numConst);   
             } else {
                 $$ = newexpr(arithexpr_e);
-            }
+            }*/
+            $$ = newexpr(arithexpr_e);
             $$->sym = newtemp();
             emit(Q_SUB, $1, $3, $$, 0, yylineno);
         } else {
@@ -231,11 +235,13 @@ expr:
     }
     | expr parser_MULTIPLY expr                                                 {print_rules("expr * expr -> expr", yylineno, &prev_line, yyout);
         if (isArithExpr($1) && isArithExpr($3)) {
+            /*
             if ($1->type == constnum_e && $3->type == constnum_e) {
                 $$ = newexpr_constnum($1->numConst * $3->numConst);   
             } else {
                 $$ = newexpr(arithexpr_e);
-            }
+            }*/
+            $$ = newexpr(arithexpr_e);
             $$->sym = newtemp();
             emit(Q_MUL, $1, $3, $$, 0, yylineno);
         } else {
@@ -244,6 +250,7 @@ expr:
     }
     | expr parser_DIVIDE expr                                                   {print_rules("expr / expr -> expr", yylineno, &prev_line, yyout); 
         if (isArithExpr($1) && isArithExpr($3)) {
+            /*
             if ($1->type == constnum_e && $3->type == constnum_e) {
                 if ($3->numConst == 0) {
                     yyerror("division by 0");
@@ -253,7 +260,11 @@ expr:
                 }
             } else {
                 $$ = newexpr(arithexpr_e);
+            }*/
+            if ($3->type == constnum_e && $3->numConst == 0) {
+                yyerror("division by 0");
             }
+            $$ = newexpr(arithexpr_e);
             $$->sym = newtemp();
             emit(Q_DIV, $1, $3, $$, 0, yylineno);
         } else {
@@ -262,6 +273,7 @@ expr:
     }
     | expr parser_MODULO expr                                                   {print_rules("expr % expr -> expr", yylineno, &prev_line, yyout);
         if (isArithExpr($1) && isArithExpr($3)) {
+            /*
             if ($1->type == constnum_e && $3->type == constnum_e) {
                 if ($3->numConst == 0) {
                     yyerror("modulo by 0");
@@ -271,7 +283,11 @@ expr:
                 }
             } else {
                 $$ = newexpr(arithexpr_e);
+            }*/
+            if ($3->type == constnum_e && $3->numConst == 0) {
+                yyerror("mod by 0");
             }
+            $$ = newexpr(arithexpr_e);
             $$->sym = newtemp();
             emit(Q_MOD, $1, $3, $$, 0, yylineno);
         } else {
@@ -439,9 +455,9 @@ term:
     }
     | parser_PLUS_PLUS lvalue {
         print_rules("++lvalue -> term", yylineno, &prev_line, yyout);
-        if ($2 != NULL && $2->sym->type == LIBRARYFUNC) {
+        if ($2 != NULL && $2->sym != NULL && $2->sym->type == LIBRARYFUNC) {
             yyerror("library function used as l-value");
-        } else if ($2 != NULL && $2->sym->type == USERFUNC) {
+        } else if ($2 != NULL && $2->sym != NULL && $2->sym->type == USERFUNC) {
             yyerror("user function used as l-value");
         }
 
@@ -462,9 +478,9 @@ term:
     }
     | lvalue parser_PLUS_PLUS {
         print_rules("lvalue++ -> term", yylineno, &prev_line, yyout);                              
-        if($1 != NULL && $1->sym->type == LIBRARYFUNC){
+        if($1 != NULL && $1->sym != NULL && $1->sym->type == LIBRARYFUNC){
             yyerror("library function used as l-value");
-        }else if($1 != NULL && $1->sym->type == USERFUNC){
+        }else if($1 != NULL && $1->sym != NULL && $1->sym->type == USERFUNC){
             yyerror("user function used as l-value");
         }
 
@@ -486,9 +502,9 @@ term:
     }
     | parser_MINUS_MINUS lvalue {
         print_rules("--lvalue -> term", yylineno, &prev_line, yyout);
-        if ($2 != NULL && $2->sym->type == LIBRARYFUNC) {
+        if ($2 != NULL && $2->sym != NULL && $2->sym->type == LIBRARYFUNC) {
             yyerror("library function used as l-value");
-        } else if ($2 != NULL && $2->sym->type == USERFUNC) {
+        } else if ($2 != NULL && $2->sym != NULL && $2->sym->type == USERFUNC) {
             yyerror("user function used as l-value");
         }
 
@@ -509,9 +525,9 @@ term:
     }
     | lvalue parser_MINUS_MINUS {
         print_rules("lvalue-- -> term", yylineno, &prev_line, yyout);
-        if($1 != NULL && $1->sym->type == LIBRARYFUNC){
+        if($1 != NULL && $1->sym != NULL && $1->sym->type == LIBRARYFUNC){
             yyerror("library function used as l-value");
-        }else if($1 != NULL && $1->sym->type == USERFUNC){
+        }else if($1 != NULL && $1->sym != NULL && $1->sym->type == USERFUNC){
             yyerror("user function used as l-value");
         }
 
@@ -537,9 +553,9 @@ term:
 assignexpr:
     lvalue parser_ASSIGN expr {
         print_rules("lvalue = expr -> assignexpr", yylineno, &prev_line, yyout);
-        if($1 != NULL && $1->sym->type == LIBRARYFUNC){
+        if($1 != NULL && $1->sym != NULL && $1->sym->type == LIBRARYFUNC){
             yyerror("library function used as l-value");
-        }else if($1 != NULL && $1->sym->type == USERFUNC){
+        }else if($1 != NULL && $1->sym != NULL && $1->sym->type == USERFUNC){
             yyerror("user function used as l-value");
         }
         $3 = bool_check_expr($3);
@@ -1118,6 +1134,7 @@ void yyerror(const char *message) {
 }
 
 int main(int argc, char **argv){
+    /*
     if(argc == 2 || argc == 3){
         if(!(yyin = fopen(argv[1], "r"))){
             fprintf(stderr, "Cannot read file: %s\n", argv[1]);
@@ -1133,7 +1150,21 @@ int main(int argc, char **argv){
         }
     }else {
         yyin = stdin;
+    }*/
+    if (argc != 2) {
+        fprintf(stderr, "Please run vac with an input file\n");
+        return 1;
     }
+    if(!(yyin = fopen(argv[1], "r"))){
+        fprintf(stderr, "Cannot read file: %s\n", argv[1]);
+        return 1;
+    }
+    if (!(yyout = fopen("vaclogs.txt", "w"))) {
+        fprintf(stderr, "Cannot open log file\n");
+        fclose(yyin);
+        exit(1);
+    }
+
     reversed_elist = malloc(call_array_size * sizeof(expr *));
     reversed_elist_tail = malloc(call_array_size * sizeof(expr *));
 
@@ -1148,24 +1179,27 @@ int main(int argc, char **argv){
     yyparse();
     pop_loopcounter();
     if (error_head != NULL) {
-        print_errors(error_head, yyout);
+        print_errors(error_head, stderr);
         free_errors(error_head);
         free_list();
         return 1;
     }
     print_symtable(yyout);
+    /*
     FILE *f = fopen("quads.txt", "w");
     if (f == NULL) {
         fprintf(stderr, "fopen failed\n");
         exit(1);
     }
-    print_quads(f);
-    fclose(f);
+    */
+    print_quads(yyout);
     generate_tcode();
     print_instructions(yyout);
     write_binary_file();
     free_list();
     free(reversed_elist);
     free(reversed_elist_tail);
+    fclose(yyin);
+    fclose(yyout);
     return 0;
 }

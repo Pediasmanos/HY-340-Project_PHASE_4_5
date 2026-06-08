@@ -76,9 +76,9 @@ expr *newexpr_nil(void){
 }
 
 expr* lvalue_expr(symbol_table_entry* sym){
-    if (sym == NULL) {
-        return NULL;
-    }
+    //if (sym == NULL) {
+      //  return NULL;
+    //}
     expr* e = (expr*)malloc(sizeof(expr));
     memset(e,0, sizeof(expr));
 
@@ -86,7 +86,10 @@ expr* lvalue_expr(symbol_table_entry* sym){
     e->sym = sym;
     e->truelist = EMPTYLIST;
     e->falselist = EMPTYLIST;
-
+    if (sym == NULL) {
+        e->type = var_e;
+        return e;
+    }
     switch(sym->type){
         case LIBRARYFUNC : e->type = libraryfunc_e; break;
         case USERFUNC : e->type = programfunc_e; break;

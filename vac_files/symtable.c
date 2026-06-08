@@ -159,7 +159,7 @@ void print_rules(char * string, int yylineno, int *prev_line, FILE *yyout){
 
 void print_errors(struct parse_error *head, FILE *yyout) {
     if(head != NULL){
-        fprintf(yyout, "\n\n-----------       Syntax Errors       -----------\n");
+        fprintf(yyout, "-----------       Syntax Errors       -----------\n");
     }
     while (head != NULL) {
         fprintf(yyout, "Error at line %d: %s\n", head->linenum, head->message);
