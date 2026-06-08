@@ -7,6 +7,7 @@ unsigned currQuad = 0;
 extern int scope_level;
 extern int yylineno;
 int tempcounter = 0;
+int maxtemp = 0;
 extern return_label * return_list_head;
 
 struct lc_stack_t *lcs_top = NULL;
@@ -156,6 +157,7 @@ char * newtempname(void) {
     }
     sprintf(tempname, "_t%d", tempcounter);
     tempcounter++;
+    maxtemp++;
     return tempname;
 }
 

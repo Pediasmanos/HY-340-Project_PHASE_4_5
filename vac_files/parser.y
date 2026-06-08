@@ -26,6 +26,9 @@
     int yylex(void);
     void yyerror(const char *message);
 
+    extern int maxtemp;
+    extern int tempcounter;
+
     struct parse_error * error_head = NULL;
     struct parse_error * error_tail = NULL;
     expr **reversed_elist = NULL;
@@ -795,7 +798,23 @@ elist_secondary:
 objectdef:
     parser_LEFT_BRACKET {call_count++; check_for_resize(&reversed_elist, &reversed_elist_tail , call_count, &call_array_size);} elist parser_RIGHT_BRACKET                              {print_rules("[elist] -> objectdef", yylineno, &prev_line, yyout); 
         expr *t = newexpr(newtable_e);
-        t->sym = newtemp();
+        //t->sym = newtemp();
+        //char *name = newtempname();
+        int tempname_length = snprintf(NULL, 0, "_t%d", maxtemp);
+        char* name = malloc(tempname_length + 1);
+        if(name == NULL){
+            fprintf(stderr, "malloc failed\n");
+            exit(1);
+        }
+        sprintf(name, "_t%d", maxtemp);
+        tempcounter++;
+        maxtemp++;
+        symbol_table_entry* symbol = symtable_insert(name, LOCALVAR, yylineno, scope_level);  // ola ta temp local vars
+        symbol->space = currscopespace();
+        symbol->offset = currscopeoffset();
+        inccurrscopeoffset();
+        free(name);
+        t->sym = symbol;
         emit(Q_TABLECREATE, NULL, NULL, t, 0, yylineno);
         expr *tmp = reversed_elist_tail[call_count];
         for(int i = 0; tmp; tmp = tmp->prev){
@@ -808,7 +827,23 @@ objectdef:
     }
     | parser_LEFT_BRACKET indexed parser_RIGHT_BRACKET                          {print_rules("[indexed] -> objectdef", yylineno, &prev_line, yyout); 
         expr *t = newexpr(newtable_e);
-        t->sym = newtemp();
+        //t->sym = newtemp();
+        //char *name = newtempname();
+        int tempname_length = snprintf(NULL, 0, "_t%d", maxtemp);
+        char* name = malloc(tempname_length + 1);
+        if(name == NULL){
+            fprintf(stderr, "malloc failed\n");
+            exit(1);
+        }
+        sprintf(name, "_t%d", maxtemp);
+        tempcounter++;
+        maxtemp++;
+        symbol_table_entry* symbol = symtable_insert(name, LOCALVAR, yylineno, scope_level);  // ola ta temp local vars
+        symbol->space = currscopespace();
+        symbol->offset = currscopeoffset();
+        inccurrscopeoffset();
+        free(name);
+        t->sym = symbol;
         emit(Q_TABLECREATE, NULL, NULL, t, 0, yylineno);
         
         expr * i= $2;

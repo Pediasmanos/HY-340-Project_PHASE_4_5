@@ -557,7 +557,7 @@ f(1);
 val = 0;
 t[f] = 5;
 print("adysgdad");*/
-
+/*
 ;
 
 /* global variables */
@@ -1028,4 +1028,25 @@ print(objecttotalmembers(complex["nested"]));
 
 
 /* end */
+*/
 
+//inner1 = [5, 4, 3];
+//inner2 = [6, 2, 7];
+
+//table = [ {"one" : (function () {return 4 + 3;})}, {"two" : ( function () {return 5 * 4;} )} ];
+
+
+//table.one = (function () {return 4 + 3;});
+//table.two = ( function () {return 5 * 4;} );
+/*
+table = [];
+
+
+table.one = (function () {return 4 + 3;});
+table.two = ( function () {return 5 * 4;} );
+
+print(table);
+*/
+/*
+table = [ {1 : [{2 : (function () {return 4 + 3;})}]}, {5 : [ {6 : ( function () {return 5 * 4;} )}]} ];
+print(table);*/
