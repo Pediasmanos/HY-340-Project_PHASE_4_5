@@ -463,13 +463,13 @@ void execute_tablegetelem(instruction *instr) {
     assert(t && (&stack[0] <= t && &stack[top] >= t));
     assert(i);
 
-    avm_memcellclear(lv);
-    lv->type = nil_m;
     if(t->type != table_m){
         fprintf(stderr, "AVM runtime error: trying to access element of non-table.\n");
         executionFinished = 1;
         return;
     }
+    avm_memcellclear(lv);
+    lv->type = nil_m;
     avm_memcell * content = avm_tablegetelem(t->data.tableVal, i);
     if (content) {
         avm_stack_assign(lv, content);

@@ -138,6 +138,10 @@ void libfunc_objectmemberkeys() {
     avm_memcell *temp_value = (avm_memcell*)malloc(sizeof(avm_memcell)); // edw mpainei to key to array
     if(temp_value == NULL) exit(1);
     while (tmp) {
+        if (tmp->value.type == nil_m) {
+            tmp = tmp->nextAll;
+            continue;
+        }
         temp_key->type = number_m;
         temp_key->data.numVal = i;
         if (tmp->key.type == number_m) {
