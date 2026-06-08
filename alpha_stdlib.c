@@ -49,9 +49,10 @@ void libfunc_print() {
         printf("%s", s);
         free(s);
     }
-    if(n != 0){
-        printf("\n");
-    }
+    fflush(stdout);
+    //if(n != 0){
+        //printf("\n");
+    //}
     avm_memcellclear(&retval);
 }
 

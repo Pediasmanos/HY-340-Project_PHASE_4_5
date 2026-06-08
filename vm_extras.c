@@ -80,7 +80,8 @@ char *typeStrings[] = {
 unsigned char equalityDispatcher(avm_memcell* rv1, avm_memcell* rv2){
     switch(rv1->type) {
         case number_m:
-            return rv1->data.numVal == rv2->data.numVal;
+            const double e = 1e-9;
+            return (fabs(rv1->data.numVal - rv2->data.numVal) < e);
         case string_m:
             return strcmp(rv1->data.strVal, rv2->data.strVal) == 0;
         case table_m:

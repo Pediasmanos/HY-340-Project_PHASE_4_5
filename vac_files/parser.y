@@ -304,6 +304,10 @@ expr:
             yyerror("invalid use of comparison operator (>)");
             error = 1;
         }
+        if (error == 0 && (!isArithExpr($1) || !isArithExpr($3))) {
+            yyerror("invalid use of comparison operator (>)");
+            error = 1;
+        }
         if(error == 0){
             $$ = newexpr(boolexpr_e);
             emit(Q_IF_GREATER, $1, $3, NULL, 0, yylineno);
@@ -321,7 +325,11 @@ expr:
         if (error == 0 && $3 != NULL && $3->sym != NULL && ($3->sym->type == LIBRARYFUNC || $3->sym->type == USERFUNC)) {
             yyerror("invalid use of comparison operator (>=)");
             error = 1;
-        }        
+        }
+        if (error == 0 && (!isArithExpr($1) || !isArithExpr($3))) {
+            yyerror("invalid use of comparison operator (>=)");
+            error = 1;
+        }
         if(error == 0){
             $$ = newexpr(boolexpr_e);
             emit(Q_IF_GREATEREQ, $1, $3, NULL, 0, yylineno);
@@ -340,6 +348,10 @@ expr:
             yyerror("invalid use of comparison operator (<)");
             error = 1;
         }
+        if (error == 0 && (!isArithExpr($1) || !isArithExpr($3))) {
+            yyerror("invalid use of comparison operator (<)");
+            error = 1;
+        }
         if(error == 0){
             $$ = newexpr(boolexpr_e);
             emit(Q_IF_LESS, $1 , $3, NULL, 0, yylineno);
@@ -355,6 +367,10 @@ expr:
             error = 1;
         }
         if (error == 0 && $3 != NULL && $3->sym != NULL && ($3->sym->type == LIBRARYFUNC || $3->sym->type == USERFUNC)) {
+            yyerror("invalid use of comparison operator (<=)");
+            error = 1;
+        }
+        if (error == 0 && (!isArithExpr($1) || !isArithExpr($3))) {
             yyerror("invalid use of comparison operator (<=)");
             error = 1;
         }

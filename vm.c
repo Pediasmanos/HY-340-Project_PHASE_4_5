@@ -50,6 +50,11 @@ void avm_initstack(void){
 
 void resize_stack() {
     unsigned new_size = stack_size * 2;
+    if (new_size > 8192) {
+        fprintf(stderr, "AVM runtime error: stack overflow\n");
+        freeMemory();
+        exit(1);
+    }
     avm_memcell *temp = realloc(stack, new_size * sizeof(avm_memcell));
     if (temp == NULL) exit(1);
     stack_size = new_size;
@@ -299,8 +304,9 @@ void execute_jne(instruction * instr){
         executionFinished = 1;
         return;
     } else {
-        result = !equalityDispatcher(rv1, rv2);
+        result = equalityDispatcher(rv1, rv2);
     }
+    result = !result;
     if (result) {
         pc = instr->result.val;
     }
