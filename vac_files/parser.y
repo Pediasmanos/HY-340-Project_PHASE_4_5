@@ -882,12 +882,18 @@ funcprefix:
             symbol_table_entry * entry = hash_lookup($2);
             if(entry != NULL && entry->type == LIBRARYFUNC) {
                 yyerror("library function with this name already exists");
+                print_errors(error_head, stderr);
+                exit(1);
             } else {
                 entry = list_lookup($2, scope_level);
                 if(entry != NULL && entry->type == USERFUNC){
                     yyerror("function name already declared in this scope");
+                    print_errors(error_head, stderr);
+                    exit(1); 
                 }else if(entry != NULL){
                     yyerror("var redefined as function");
+                    print_errors(error_head, stderr);
+                    exit(1);
                 }else{
                     $$ = symtable_insert($2, USERFUNC, yylineno, scope_level);
                     emit(Q_JUMP, NULL, NULL, NULL, 0, yylineno);
@@ -1151,8 +1157,12 @@ int main(int argc, char **argv){
     }else {
         yyin = stdin;
     }*/
-    if (argc != 2) {
+    if (argc < 2) {
         fprintf(stderr, "Please run vac with an input file\n");
+        return 1;
+    }
+    if (argc > 2){
+        fprintf(stderr, "Please run vac with only 1 input file\n");
         return 1;
     }
     if(!(yyin = fopen(argv[1], "r"))){

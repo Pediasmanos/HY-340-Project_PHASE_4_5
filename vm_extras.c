@@ -254,7 +254,7 @@ char * avm_tostring(avm_memcell *m){
             return s;
         case userfunc_m:
             len = snprintf(NULL, 0, "user function -> %u", userFuncs[m->data.funcVal].address);
-            s = malloc(len * sizeof(char));
+            s = malloc((len + 1) * sizeof(char));
             if(s == NULL){
                 fprintf(stderr, "avm to string malloc failed\n");
                 exit(1);
